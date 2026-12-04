@@ -12,7 +12,7 @@ AI can now finish day-long work on its own, and that span keeps doubling. Scan y
 ## Keywords (100)
 automation,career,future,work,layoff,skills,upskill,replace,AGI,exposure,robots,METR,planner,risk
 
-## Description (4000)
+## Description (4000) — version 1.1 (1.0 shipped with the shorter list)
 Every few months, AI can finish longer stretches of work on its own. Above Water turns your working week into an island and shows where the water is today: which of your tasks AI can already do end to end, which sit on the shoreline, and where your high ground is.
 
 HOW IT WORKS
@@ -24,14 +24,16 @@ HOW IT WORKS
 WHAT YOU SEE
 • Your island: every task as terrain, with today's waterline drawn through it.
 • The share of your week that is underwater now.
+• Every task up close: why it stands where it does, when it floods, and what would keep it dry.
 • A move for every task: what to hand to AI, what to prepare for, where to climb.
+• The Atlas: 900+ occupations as islands. Look up any job's typical week against the same tide.
 • A share card with your percentage and island shape, never your task list.
 
 ABOVE WATER PRO
 • Flood forecast to 2030 under three scenarios: Drift, Trend and FOOM.
-• Which task floods next, and roughly when.
-• Play the tide month by month and watch your island flood.
-• Your forecast is redrawn whenever a new capability measurement comes in.
+• Plan your climb: shift hours between tasks and watch your horizon move.
+• Every task under every scenario.
+• Compare any job in the Atlas with your own island.
 
 Above Water Pro is an auto-renewing subscription: $79.99 a year with a 1-week free trial, or $12.99 a month (prices vary by country). Payment is charged to your Apple ID when you confirm. It renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel it in your Apple ID settings.
 
