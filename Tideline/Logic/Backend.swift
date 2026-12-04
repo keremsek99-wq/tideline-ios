@@ -95,6 +95,15 @@ actor Backend {
     }
 
     /// Occupations whose title is closest to `query` (trigram match on O*NET titles).
+    /// Every occupation in the same SOC minor group as `soc` (e.g. 11-2xxx for 11-2021.00): the jobs next door.
+    func neighbours(of soc: String) async throws -> [Occupation] {
+        let prefix = String(soc.prefix(4))
+        guard prefix.count == 4, prefix.allSatisfy({ $0.isNumber || $0 == "-" }) else { return [] }
+        let path = "/rest/v1/occupations?select=soc_code,title&soc_code=like.\(prefix)*&order=soc_code&limit=60"
+        let data = try await call(path: path, method: "GET", body: nil, authorized: false)
+        return try JSONDecoder().decode([Occupation].self, from: data)
+    }
+
     func searchOccupations(_ query: String) async throws -> [Occupation] {
         let body = try JSONSerialization.data(withJSONObject: ["q": query, "k": 10] as [String: Any])
         let data = try await call(path: "/rest/v1/rpc/match_occupations", method: "POST", body: body, authorized: false)

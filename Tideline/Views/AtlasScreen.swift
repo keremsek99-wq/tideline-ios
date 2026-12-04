@@ -59,7 +59,7 @@ struct AtlasScreen: View {
                         }
                     } else {
                         if !nearby.isEmpty {
-                            section("Near your job", nearby)
+                            section("Your job and its neighbours", nearby)
                         }
                         if jobs.count >= 6 {
                             section("Highest ground", Self.highest(jobs).map(\.occupation))
@@ -103,15 +103,32 @@ struct AtlasScreen: View {
         .padding(.horizontal, 12)
     }
 
-    /// Jobs whose O*NET titles and descriptions sit closest to the user's own role: where they could move.
+    /// Your job's typical week, then the jobs next door in the same SOC group: where you could move.
     private func loadNearby() async {
-        guard onPicked == nil, let role = store.profile?.role.trimmingCharacters(in: .whitespaces), role.count >= 2 else {
+        guard onPicked == nil, let profile = store.profile else {
             nearby = []
             return
         }
-        if let found = try? await Backend.shared.searchOccupations(role) {
-            nearby = Array(found.prefix(6))
+        var anchor: Backend.Occupation?
+        if let soc = profile.socCode, !soc.isEmpty {
+            anchor = Self.popular.first { $0.socCode == soc }
         }
+        if anchor == nil {
+            let role = profile.role.trimmingCharacters(in: .whitespaces)
+            if role.count >= 2, let found = try? await Backend.shared.searchOccupations(role) {
+                anchor = profile.socCode.flatMap { soc in found.first { $0.socCode == soc } } ?? found.first
+            }
+        }
+        guard let anchor else { return }
+        let group = (try? await Backend.shared.neighbours(of: anchor.socCode)) ?? []
+        nearby = [anchor] + Self.closest(to: anchor.socCode, in: group).prefix(5)
+    }
+
+    /// Same broad group first (11-202x), then the rest of the minor group, own code excluded.
+    static func closest(to soc: String, in group: [Backend.Occupation]) -> [Backend.Occupation] {
+        func shared(_ code: String) -> Int { zip(code, soc).prefix { $0 == $1 }.count }
+        return group.filter { $0.socCode != soc }
+            .sorted { (shared($0.socCode), $1.socCode) > (shared($1.socCode), $0.socCode) }
     }
 
     private func loadRankings() async {

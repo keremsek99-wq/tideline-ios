@@ -82,4 +82,15 @@ final class TideModelTests: XCTestCase {
         XCTAssertEqual(ProEntitlement.yearlySavingsPercent(monthly: 12.99, yearly: 79.99), 48)
         XCTAssertNil(ProEntitlement.yearlySavingsPercent(monthly: 5, yearly: 80))
     }
+
+    func testNeighboursPreferTheSameBroadGroup() {
+        let group: [Backend.Occupation] = [
+            .init(socCode: "11-2011.00", title: "Advertising and Promotions Managers"),
+            .init(socCode: "11-2021.00", title: "Marketing Managers"),
+            .init(socCode: "11-2022.00", title: "Sales Managers"),
+            .init(socCode: "11-2032.00", title: "Public Relations Managers"),
+        ]
+        let codes = AtlasScreen.closest(to: "11-2021.00", in: group).map(\.socCode)
+        XCTAssertEqual(codes, ["11-2022.00", "11-2011.00", "11-2032.00"])
+    }
 }
