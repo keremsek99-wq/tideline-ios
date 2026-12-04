@@ -45,5 +45,5 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         working-directory: backend
         run: |
-          supabase functions deploy scan --project-ref "$PROJECT_REF"
+          supabase functions deploy scan --project-ref "$PROJECT_REF" --no-verify-jwt
           supabase functions deploy tide --project-ref "$PROJECT_REF" --no-verify-jwt

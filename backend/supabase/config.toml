@@ -1,6 +1,10 @@
 # Minimal Supabase CLI config. Project: above-water (ref svskntiqbuwqpywcelxu).
 project_id = "above-water"
 
+# Both functions check auth in code: scan resolves the user from the bearer token
+# (works with the project's JWT signing keys), tide checks its admin header.
+[functions.scan]
+verify_jwt = false
+
 [functions.tide]
-# Authenticated by its own admin header (see functions/tide/index.ts), not by a user JWT.
 verify_jwt = false

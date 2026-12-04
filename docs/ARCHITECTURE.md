@@ -60,16 +60,21 @@ other two pass.
 - Anthropic Economic Index observed usage (`onet_tasks.aei_share`) is not used yet. Plan: lower
   elevation by up to one doubling for tasks with high automated usage share.
 
-## Backend setup
+## Backend (live)
 
-1. Create a Supabase project. Enable **Anonymous sign-ins** (Authentication → Providers).
-2. `supabase link --project-ref <ref>` from `backend/`, then `supabase db push` (runs the migration).
-3. `DATABASE_URL=… backend/supabase/load_seed.sh` (O*NET occupations and tasks).
-4. Secrets: `supabase secrets set ANTHROPIC_API_KEY=… TIDE_ADMIN_TOKEN=…` and, for pushes,
-   `APNS_KEY_P8 APNS_KEY_ID APNS_TEAM_ID APNS_TOPIC=com.keremsekerci.abovewater`.
-5. `supabase functions deploy scan` and `supabase functions deploy tide --no-verify-jwt`
-   (tide authenticates with its own admin header).
-6. Put the project URL and anon key in `Tideline/Logic/AppConfig.swift`.
+Project `above-water` (ref `svskntiqbuwqpywcelxu`, org Site Fabrikası, free plan). Done on 2026-12-04:
+
+- Schema and grants applied from the SQL editor; recorded in `supabase_migrations.schema_migrations`
+  so `supabase db push` continues from here.
+- O*NET seed loaded with `backend/supabase/seed/load_from_github.sql` (923 occupations, 19,265 tasks).
+- Anonymous sign-ins on. App uses the publishable key (`AppConfig.swift`).
+- `scan` and `tide` deployed from `backend/supabase/dist/` (single-file bundles,
+  `python backend/scripts/bundle_functions.py`), legacy JWT verification off for both.
+- Missing: Edge Function secret `ANTHROPIC_API_KEY` (until then scan answers 502 `model_unavailable`).
+
+Later changes deploy through `.github/workflows/deploy-backend.yml` once the
+`SUPABASE_ACCESS_TOKEN` Actions secret exists. Optional secrets: `ANTHROPIC_MODEL`,
+`TIDE_ADMIN_TOKEN` (otherwise tide accepts the service role key), `APNS_*` for pushes.
 
 Releasing a new tide (dry run by default):
 

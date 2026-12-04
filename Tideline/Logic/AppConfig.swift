@@ -3,8 +3,8 @@ import Foundation
 enum AppConfig {
     /// Supabase project URL, e.g. https://abcd.supabase.co. Empty until the project exists.
     static let supabaseURL = "https://svskntiqbuwqpywcelxu.supabase.co"
-    /// Supabase anon (public) key. Safe to ship: row level security guards the data.
-    static let supabaseAnonKey = ""
+    /// Supabase publishable key. Public by design: grants and row level security guard the data.
+    static let supabaseAnonKey = "sb_publishable_4QxQHy1FwG3UG0JAcOweeg_TIKdrOsS"
 
     static var backendConfigured: Bool { !supabaseURL.isEmpty && !supabaseAnonKey.isEmpty }
 
