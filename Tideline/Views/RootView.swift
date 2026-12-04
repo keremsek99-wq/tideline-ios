@@ -8,7 +8,7 @@ struct RootView: View {
         case onboarding, scan, reveal, main
         #if DEBUG
         /// Screenshot-only screens shown on their own.
-        case paywall, planner, taskDetail, checkIn, atlasCard
+        case paywall, planner, taskDetail, checkIn, atlasCard, editWeek
         #endif
     }
 
@@ -38,6 +38,8 @@ struct RootView: View {
                 PlannerView()
             case .checkIn:
                 CheckInView()
+            case .editWeek:
+                EditWeekView()
             case .atlasCard:
                 let sample = store.sample
                 AtlasShareCard(title: "Software Developers", island: IslandModel(tasks: sample.tasks),
@@ -83,6 +85,7 @@ struct RootView: View {
         case "taskdetail": return .taskDetail
         case "checkin": return .checkIn
         case "atlascard": return .atlasCard
+        case "editweek": return .editWeek
         default: return nil
         }
     }

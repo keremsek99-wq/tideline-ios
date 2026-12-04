@@ -39,6 +39,7 @@ struct IslandScreen: View {
     @State private var detail: WorkTask?
     @State private var showPlanner = false
     @State private var showCheckIn = false
+    @State private var showEdit = false
     @State private var shareImage: Image?
 
     var body: some View {
@@ -89,6 +90,20 @@ struct IslandScreen: View {
                 .padding(.horizontal, 12)
                 .padding(.top, 14)
 
+                if store.profile != nil {
+                    Button { showEdit = true } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "slider.horizontal.3")
+                            Text("Hours not quite right? Edit my week")
+                        }
+                        .font(Theme.sans(14, weight: .medium))
+                        .foregroundStyle(Theme.tide)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .accessibilityIdentifier("edit-week")
+                    .padding(.horizontal, 24)
+                }
+
                 planCard(profile: profile, tide: tide)
                     .padding(.horizontal, 24)
                     .padding(.top, 18)
@@ -109,6 +124,7 @@ struct IslandScreen: View {
         }
         .sheet(isPresented: $showPlanner) { PlannerView() }
         .sheet(isPresented: $showCheckIn) { CheckInView() }
+        .sheet(isPresented: $showEdit) { EditWeekView() }
     }
 
     /// Weekly check-in: a call to log the week, and once there are logs, the trend against scan and plan.
