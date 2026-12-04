@@ -7,15 +7,15 @@
 # first time, so Xcode can create the Apple Distribution certificate and the
 # App Store provisioning profile for com.keremsekerci.abovewater.
 # Register that bundle id and create the App Store Connect app record first.
-# Runs on demand (Run workflow) or when a tf-* tag is pushed; never on ordinary pushes or PRs.
+# Runs on demand (Run workflow) or on a push to the testflight branch; never on main pushes or PRs.
 
 name: testflight
 
 on:
   workflow_dispatch:
-  # Pushing a tag like tf-1.1-4 uploads that commit to TestFlight (no browser needed).
+  # Pushing to the testflight branch uploads that commit (git push origin main:testflight).
   push:
-    tags: ["tf-*"]
+    branches: [testflight]
 
 permissions:
   contents: read

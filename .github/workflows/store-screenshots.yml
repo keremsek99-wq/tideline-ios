@@ -5,11 +5,9 @@
 name: store-screenshots
 
 on:
+  # Pushing to the store-shots branch recaptures (git push -f origin main:store-shots).
   push:
-    branches: [main]
-    paths:
-      - ".github/workflows/store-screenshots.yml"
-    tags: ["shots-*"]
+    branches: [store-shots]
   workflow_dispatch:
 
 permissions:
