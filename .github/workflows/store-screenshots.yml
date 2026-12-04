@@ -77,7 +77,7 @@ jobs:
           shot 01-island 7 -seedState sample -screen main -tab island
           shot 02-reveal 8 -seedState sample -screen reveal
           shot 03-task-detail 6 -seedState sample -screen taskdetail
-          shot 04-planner 7 -seedState sample -screen planner -proOverride YES
+          shot 04-planner 7 -seedState sample -seedCheckIns YES -screen planner -proOverride YES
           shot 05-atlas 6 -seedState sample -screen main -tab atlas
           shot 06-forecast-pro 7 -seedState sample -screen main -tab forecast -proOverride YES
           shot 07-scan 6 -seedState empty -screen scan

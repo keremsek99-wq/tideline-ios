@@ -27,16 +27,20 @@ FRAME = (31, 42, 58)
 
 # (raw file, kicker, headline line 1, line 2 before accent, accent word, line 2 after accent, subtitle)
 SHOTS = [
-    ("04-island.png", "ABOVE WATER", "Your week,", "as an ", "island", ".",
+    ("01-island.png", "ABOVE WATER", "Your week,", "as an ", "island", ".",
      "Every task as terrain, with today's waterline drawn through it."),
-    ("03-reveal.png", "YOUR WATERLINE", "How much is", "", "underwater", "?",
-     "The share of your hours AI can already do end to end."),
-    ("05-forecast-pro.png", "ABOVE WATER PRO", "Watch the", "", "tide", " come in.",
+    ("03-task-detail.png", "EVERY TASK UP CLOSE", "Why it stands", "", "there", ".",
+     "What lifts it, when it floods, and what would keep it dry."),
+    ("05-atlas.png", "ATLAS", "Every job is", "an ", "island", ".",
+     "Look up 900+ occupations against the same tide as yours."),
+    ("04-planner.png", "ABOVE WATER PRO", "Plan your", "", "climb", ".",
+     "With Pro: move hours to higher ground and watch your horizon."),
+    ("06-forecast-pro.png", "ABOVE WATER PRO", "Watch the", "", "tide", " come in.",
      "With Pro: forecast to 2030 under Drift, Trend and FOOM."),
-    ("02-scan.png", "90 SECONDS", "Describe your", "", "week", ".",
-     "Your role and a few sentences. No account, no email."),
-    ("06-you.png", "HOW WE MEASURE", "Measured, not", "", "guessed", ".",
-     "O*NET task data and METR's AI time-horizon measurements."),
+    ("08-checkin.png", "WEEK BY WEEK", "Log your", "", "week", ".",
+     "One minute a week: where your hours went, and how the island moved."),
+    ("02-reveal.png", "YOUR WATERLINE", "How much is", "", "underwater", "?",
+     "The share of your hours AI can already do end to end."),
 ]
 
 
