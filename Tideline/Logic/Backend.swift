@@ -148,11 +148,11 @@ actor Backend {
         request.httpMethod = method
         request.setValue(AppConfig.supabaseAnonKey, forHTTPHeaderField: "apikey")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        // Public calls send only the apikey header, which works for both legacy anon keys and
+        // the newer publishable keys; signed-in calls add the user's session token.
         if authorized {
             let s = try await validSession()
             request.setValue("Bearer \(s.accessToken)", forHTTPHeaderField: "Authorization")
-        } else {
-            request.setValue("Bearer \(AppConfig.supabaseAnonKey)", forHTTPHeaderField: "Authorization")
         }
         request.httpBody = body
         let (data, response) = try await URLSession.shared.data(for: request)

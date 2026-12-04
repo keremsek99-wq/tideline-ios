@@ -2,7 +2,7 @@ import Foundation
 
 enum AppConfig {
     /// Supabase project URL, e.g. https://abcd.supabase.co. Empty until the project exists.
-    static let supabaseURL = ""
+    static let supabaseURL = "https://svskntiqbuwqpywcelxu.supabase.co"
     /// Supabase anon (public) key. Safe to ship: row level security guards the data.
     static let supabaseAnonKey = ""
 

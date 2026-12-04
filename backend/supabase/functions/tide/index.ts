@@ -25,8 +25,11 @@ function summary(tide: TideConfig, pairs: Array<[number, number]>) {
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
-  const adminToken = Deno.env.get("TIDE_ADMIN_TOKEN") ?? "";
-  if (!adminToken || !sameToken(req.headers.get("x-tideline-admin") ?? "", adminToken)) {
+  // Admin only: the dedicated token if one is set, otherwise the project's service role key.
+  const given = req.headers.get("x-tideline-admin") ?? "";
+  const accepted = [Deno.env.get("TIDE_ADMIN_TOKEN"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")]
+    .filter((t): t is string => Boolean(t));
+  if (!given || !accepted.some((t) => sameToken(given, t))) {
     return json({ error: "forbidden" }, 403);
   }
   const body = await req.json().catch(() => null);

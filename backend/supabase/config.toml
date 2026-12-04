@@ -1,0 +1,6 @@
+# Minimal Supabase CLI config. Project: above-water (ref svskntiqbuwqpywcelxu).
+project_id = "above-water"
+
+[functions.tide]
+# Authenticated by its own admin header (see functions/tide/index.ts), not by a user JWT.
+verify_jwt = false
