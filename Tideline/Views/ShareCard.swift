@@ -79,15 +79,16 @@ struct AtlasShareCard: View {
                 Text(Date.now.formatted(.dateTime.day().month(.abbreviated).year())).font(Theme.mono(11))
                     .foregroundStyle(Theme.mist)
             }
-            Text(title).font(Theme.serif(34)).lineLimit(2).minimumScaleFactor(0.7).padding(.top, 22)
+            Text(title).font(Theme.serif(30)).lineLimit(2).minimumScaleFactor(0.7).padding(.top, 20)
             HStack(alignment: .top, spacing: 2) {
-                Text("\(Int((share * 100).rounded()))").font(Theme.serif(104))
-                Text("%").font(Theme.serif(48)).foregroundStyle(Theme.tide).padding(.top, 10)
+                Text("\(Int((share * 100).rounded()))").font(Theme.serif(88))
+                Text("%").font(Theme.serif(40)).foregroundStyle(Theme.tide).padding(.top, 8)
             }
-            Text("of a typical week is already underwater.").font(Theme.sans(17, weight: .medium))
+            Text("of a typical week is already underwater.").font(Theme.sans(16, weight: .medium))
+                .lineLimit(1).minimumScaleFactor(0.8)
             TerrainCanvas(island: island, level: level, phase: 0, showLabels: false)
                 .aspectRatio(TerrainView.aspect, contentMode: .fit)
-                .padding(.top, 14)
+                .padding(.top, 8)
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Horizon").font(Theme.mono(11)).foregroundStyle(Theme.mist)
@@ -103,7 +104,7 @@ struct AtlasShareCard: View {
                 }
             }
             .padding(.top, 12)
-            Spacer(minLength: 0)
+            Spacer(minLength: 14)
             Text("Where does your job stand?").font(Theme.serif(24, italic: true)).foregroundStyle(Theme.tide)
             Text("Above Water · on the App Store").font(Theme.mono(11)).foregroundStyle(Theme.mist).padding(.top, 4)
         }
