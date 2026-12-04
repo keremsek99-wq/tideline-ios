@@ -50,15 +50,21 @@ final class IslandModel {
             sites.append(Site(task: summit, cx: 0.5, cy: 0.45, sigma: sigma(summit)))
         }
         let rest = Array(ordered.dropFirst())
-        let slots = (0..<rest.count)
-            .map { -Double.pi / 2 + 0.35 + Double($0) * 2 * Double.pi / Double(rest.count) }
-            .sorted { sin($0) < sin($1) } // back of the island first
+        let step: Double = rest.isEmpty ? 0 : 2 * Double.pi / Double(rest.count)
+        let start: Double = -Double.pi / 2 + 0.35
+        var slots: [Double] = []
+        for k in 0..<rest.count {
+            let angle: Double = start + Double(k) * step
+            slots.append(angle)
+        }
+        slots.sort { (a: Double, b: Double) -> Bool in sin(a) < sin(b) } // back of the island first
         for (idx, pair) in zip(rest, slots).enumerated() {
             let (task, angle) = pair
-            let t = rest.count > 1 ? Double(idx) / Double(rest.count - 1) : 0
-            let radius = 0.2 + 0.1 * t
-            sites.append(Site(task: task, cx: 0.5 + radius * cos(angle), cy: 0.5 + radius * sin(angle) * 0.9,
-                              sigma: sigma(task)))
+            let t: Double = rest.count > 1 ? Double(idx) / Double(rest.count - 1) : 0
+            let radius: Double = 0.2 + 0.1 * t
+            let cx: Double = 0.5 + radius * cos(angle)
+            let cy: Double = 0.5 + radius * sin(angle) * 0.9
+            sites.append(Site(task: task, cx: cx, cy: cy, sigma: sigma(task)))
         }
 
         func base(_ x: Double, _ y: Double) -> Double {

@@ -6,9 +6,9 @@ import StoreKit
 final class ProEntitlement: ObservableObject {
     static let shared = ProEntitlement()
 
-    static let yearlyID = "abovewater.pro.yearly"
-    static let monthlyID = "abovewater.pro.monthly"
-    static let productIDs = [yearlyID, monthlyID]
+    nonisolated static let yearlyID = "abovewater.pro.yearly"
+    nonisolated static let monthlyID = "abovewater.pro.monthly"
+    nonisolated static let productIDs = [yearlyID, monthlyID]
 
     @Published private(set) var purchased = false
     @Published private(set) var products: [Product] = []
