@@ -16,7 +16,7 @@ automation,career,future,work,layoff,skills,upskill,replace,AGI,exposure,robots,
 Every few months, AI can finish longer stretches of work on its own. Above Water turns your working week into an island and shows where the water is today: which of your tasks AI can already do end to end, which sit on the shoreline, and where your high ground is.
 
 HOW IT WORKS
-• Describe your week in a few sentences: your role and what you spend your hours on.
+• Describe your week in a few sentences: your role and what you spend your hours on. Or start from the typical week of your job and adjust the hours.
 • Above Water splits it into tasks and matches each one to O*NET, the U.S. Department of Labor's database of 19,000+ occupational task statements.
 • Each task gets an elevation: how long a stretch of autonomous work an AI would need to do one unit of it dependably, plus premiums for physical work, trust, accountability and ambiguity.
 • The water level comes from published measurements of how long the tasks are that frontier AI systems complete on their own.
@@ -26,8 +26,9 @@ WHAT YOU SEE
 • The share of your week that is underwater now.
 • Every task up close: why it stands where it does, when it floods, and what would keep it dry.
 • A move for every task: what to hand to AI, what to prepare for, where to climb.
-• The Atlas: 900+ occupations as islands. Look up any job's typical week against the same tide.
-• A share card with your percentage and island shape, never your task list.
+• The Atlas: 900+ occupations as islands. Look up any job's typical week against the same tide, see the jobs nearest yours, and the highest and lowest ground charted so far.
+• A weekly check-in: log where your hours actually went and watch your own waterline move.
+• Share cards for your island and for any job in the Atlas, with your percentage beside it. Never your task list.
 
 ABOVE WATER PRO
 • Flood forecast to 2030 under three scenarios: Drift, Trend and FOOM.
