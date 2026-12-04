@@ -113,7 +113,6 @@ ${list || "(none)"}
     body: JSON.stringify({
       model: MODEL,
       max_tokens: 3000,
-      temperature: 0,
       system: SYSTEM,
       tools: [TOOL],
       tool_choice: { type: "tool", name: "report_week" },
