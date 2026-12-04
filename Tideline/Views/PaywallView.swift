@@ -7,7 +7,7 @@ struct PaywallView: View {
     @State private var selectedID = ProEntitlement.yearlyID
     @State private var drawn = false
 
-    private var selected: Product? { pro.products.first { $0.id == selectedID } }
+    private var selected: PlanOption? { options.first { $0.id == selectedID } }
 
     var body: some View {
         ScrollView {
@@ -41,7 +41,9 @@ struct PaywallView: View {
 
                 VStack(spacing: 10) {
                     Button {
-                        if let selected { Task { await pro.purchase(selected) } }
+                        if let product = pro.products.first(where: { $0.id == selectedID }) {
+                            Task { await pro.purchase(product) }
+                        }
                     } label: {
                         if pro.isPurchasing { ProgressView().tint(Theme.abyss) } else { Text(ctaTitle) }
                     }
@@ -119,9 +121,23 @@ struct PaywallView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// What the plan picker shows, derived from the loaded StoreKit products.
+    private var options: [PlanOption] {
+        #if DEBUG
+        if pro.products.isEmpty, UserDefaults.standard.bool(forKey: "paywallMock") { return PlanOption.mock }
+        #endif
+        let monthly = pro.products.first { $0.id == ProEntitlement.monthlyID }
+        return pro.products.map { product -> PlanOption in
+            let yearly = product.id == ProEntitlement.yearlyID
+            let trial = yearly && pro.trialEligible[product.id] == true ? Self.trialText(product) : nil
+            let savings = yearly ? monthly.flatMap { ProEntitlement.yearlySavingsPercent(monthly: $0.price, yearly: product.price) } : nil
+            return PlanOption(id: product.id, displayPrice: product.displayPrice, trial: trial, savings: savings)
+        }
+    }
+
     @ViewBuilder
     private var plans: some View {
-        if pro.products.isEmpty {
+        if options.isEmpty {
             VStack(spacing: 10) {
                 if pro.loadFailed {
                     Text("Plans didn't load.").font(Theme.sans(14)).foregroundStyle(Theme.mist)
@@ -133,36 +149,28 @@ struct PaywallView: View {
             .frame(maxWidth: .infinity, minHeight: 146)
         } else {
             VStack(spacing: 10) {
-                ForEach(pro.products, id: \.id) { product in
-                    planRow(product)
+                ForEach(options) { option in
+                    planRow(option)
                 }
             }
         }
     }
 
-    private func planRow(_ product: Product) -> some View {
-        let on = product.id == selectedID
-        let yearly = product.id == ProEntitlement.yearlyID
-        let trial = pro.trialEligible[product.id] == true
-        let savings: Int? = {
-            guard yearly, let monthly = pro.products.first(where: { $0.id == ProEntitlement.monthlyID }) else { return nil }
-            return ProEntitlement.yearlySavingsPercent(monthly: monthly.price, yearly: product.price)
-        }()
-        return Button { selectedID = product.id } label: {
+    private func planRow(_ option: PlanOption) -> some View {
+        let on = option.id == selectedID
+        return Button { selectedID = option.id } label: {
             HStack(spacing: 14) {
                 Circle()
                     .strokeBorder(on ? Theme.tide : Theme.lineStrong, lineWidth: on ? 6 : 1.5)
                     .frame(width: 20, height: 20)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(yearly ? "Yearly" : "Monthly").font(Theme.sans(15, weight: .semibold))
-                    Text(yearly ? (trial ? "\(Self.trialText(product)), then \(product.displayPrice) a year" : "\(product.displayPrice) a year")
-                                : "\(product.displayPrice) a month")
-                        .font(Theme.sans(12)).foregroundStyle(Theme.mist)
+                    Text(option.yearly ? "Yearly" : "Monthly").font(Theme.sans(15, weight: .semibold))
+                    Text(option.subtitle).font(Theme.sans(12)).foregroundStyle(Theme.mist)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 4) {
-                    Text(product.displayPrice).font(Theme.sans(16, weight: .semibold))
-                    if let savings {
+                    Text(option.displayPrice).font(Theme.sans(16, weight: .semibold))
+                    if let savings = option.savings {
                         Text("SAVE \(savings)%").font(Theme.mono(10, weight: .medium)).foregroundStyle(Theme.abyss)
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .background(RoundedRectangle(cornerRadius: 6).fill(Theme.tide))
@@ -181,15 +189,13 @@ struct PaywallView: View {
 
     private var ctaTitle: String {
         guard let selected else { return "Continue" }
-        if selected.id == ProEntitlement.yearlyID, pro.trialEligible[selected.id] == true { return "Try \(Self.trialText(selected))" }
-        return selected.id == ProEntitlement.yearlyID ? "Subscribe for \(selected.displayPrice) a year" : "Subscribe for \(selected.displayPrice) a month"
+        if let trial = selected.trial { return "Try \(trial)" }
+        return "Subscribe for \(selected.displayPrice) a \(selected.period)"
     }
 
     private var fineprint: String {
         guard let selected else { return "Cancel anytime in Settings." }
-        let period = selected.id == ProEntitlement.yearlyID ? "year" : "month"
-        let trial = selected.id == ProEntitlement.yearlyID && pro.trialEligible[selected.id] == true
-        return (trial ? "\(Self.trialText(selected).capitalizedFirst), then " : "") + "\(selected.displayPrice) per \(period). Renews automatically unless cancelled at least 24 hours before the period ends. Manage it in Settings."
+        return (selected.trial.map { "\($0.capitalizedFirst), then " } ?? "") + "\(selected.displayPrice) per \(selected.period). Renews automatically unless cancelled at least 24 hours before the period ends. Manage it in Settings."
     }
 
     /// "7 days free", from the product's introductory offer.
@@ -203,6 +209,31 @@ struct PaywallView: View {
         @unknown default: return "free trial"
         }
     }
+}
+
+/// One row of the plan picker, as plain values (StoreKit `Product` can't be built by hand).
+struct PlanOption: Identifiable, Equatable {
+    let id: String
+    let displayPrice: String
+    /// "7 days free" when the user is eligible for the yearly intro offer.
+    let trial: String?
+    let savings: Int?
+
+    var yearly: Bool { id == ProEntitlement.yearlyID }
+    var period: String { yearly ? "year" : "month" }
+    var subtitle: String {
+        if let trial { return "\(trial), then \(displayPrice) a \(period)" }
+        return "\(displayPrice) a \(period)"
+    }
+
+    #if DEBUG
+    /// Mirrors Products.storekit, for simulator screenshots where StoreKit isn't configured.
+    static let mock: [PlanOption] = [
+        PlanOption(id: ProEntitlement.yearlyID, displayPrice: "$79.99", trial: "7 days free",
+                   savings: ProEntitlement.yearlySavingsPercent(monthly: Decimal(string: "12.99")!, yearly: Decimal(string: "79.99")!)),
+        PlanOption(id: ProEntitlement.monthlyID, displayPrice: "$12.99", trial: nil, savings: nil),
+    ]
+    #endif
 }
 
 private struct TeaserLine: Shape {

@@ -104,6 +104,7 @@ jobs:
           shot 05-forecast-locked 6 -seedState sample -screen main -tab forecast
           shot 06-forecast-pro 6 -seedState sample -screen main -tab forecast -proOverride YES
           shot 07-you 5 -seedState sample -screen main -tab you
+          shot 08-paywall 6 -seedState sample -screen paywall -paywallMock YES
 
       - name: Publish screenshots to ci-screenshots branch
         if: success()

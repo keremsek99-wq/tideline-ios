@@ -6,6 +6,10 @@ struct RootView: View {
 
     enum Stage: Hashable {
         case onboarding, scan, reveal, main
+        #if DEBUG
+        /// Screenshot-only: the paywall on its own (App Store review screenshot).
+        case paywall
+        #endif
     }
 
     @State private var stage: Stage = .onboarding
@@ -27,6 +31,10 @@ struct RootView: View {
             case .main:
                 MainView(onRescan: { go(.scan) })
                     .transition(.opacity)
+            #if DEBUG
+            case .paywall:
+                PaywallView()
+            #endif
             }
         }
         .onAppear {
@@ -57,6 +65,7 @@ struct RootView: View {
         case "scan": return .scan
         case "reveal": return .reveal
         case "main": return .main
+        case "paywall": return .paywall
         default: return nil
         }
     }
