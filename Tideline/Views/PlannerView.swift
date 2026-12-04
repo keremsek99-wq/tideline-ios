@@ -209,7 +209,7 @@ private struct CompareTile: View {
     }
 }
 
-private struct HourRow: View {
+struct HourRow: View {
     let task: WorkTask
     let status: TaskStatus
     let original: Double

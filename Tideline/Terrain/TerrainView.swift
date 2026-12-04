@@ -8,6 +8,8 @@ struct TerrainView: View {
     /// Onboarding: the tide breathes in and out on its own and `level` is ignored.
     var loop = false
     var showLabels = true
+    /// Called with a task id when the user taps near a peak.
+    var onTapPeak: ((String) -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -24,6 +26,28 @@ struct TerrainView: View {
             )
         }
         .aspectRatio(Self.aspect, contentMode: .fit)
+        .overlay {
+            if let onTapPeak {
+                GeometryReader { geo in
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture { location in
+                            if let id = Self.peak(near: location, island: island, size: geo.size) { onTapPeak(id) }
+                        }
+                }
+            }
+        }
+    }
+
+    /// The peak whose summit is closest to `location`, within a finger's width.
+    static func peak(near location: CGPoint, island: IslandModel, size: CGSize) -> String? {
+        var best: (id: String, distance: Double)?
+        for peak in island.peaks {
+            let p = TerrainCanvas.project(x: peak.x, y: peak.y, height: peak.top, gridSize: island.gridSize, size: size)
+            let d = Double(hypot(p.x - location.x, p.y - location.y))
+            if d < 34, d < (best?.distance ?? .infinity) { best = (peak.id, d) }
+        }
+        return best?.id
     }
 
     static func loopLevel(_ t: Double) -> Double {
@@ -52,6 +76,17 @@ struct TerrainCanvas: View, Animatable {
         Canvas { context, size in
             draw(in: &context, size: size)
         }
+    }
+
+    /// Screen position of a grid point at `height`, matching `draw`.
+    static func project(x: Double, y: Double, height: Double, gridSize: Int, size: CGSize) -> CGPoint {
+        let n = Double(gridSize - 1)
+        let sx = size.width * 0.92 / n
+        let sy = sx * 0.52
+        let lift = size.height * 0.0032
+        let ox = size.width * 0.04
+        let cy = size.height * 0.64
+        return CGPoint(x: ox + x * sx, y: cy + (y - n / 2) * sy - height * lift)
     }
 
     private func draw(in context: inout GraphicsContext, size: CGSize) {

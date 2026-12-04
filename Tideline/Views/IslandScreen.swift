@@ -1,3 +1,4 @@
+import Charts
 import SwiftUI
 
 struct MainView: View {
@@ -37,6 +38,7 @@ struct IslandScreen: View {
     @EnvironmentObject private var pro: ProEntitlement
     @State private var detail: WorkTask?
     @State private var showPlanner = false
+    @State private var showCheckIn = false
     @State private var shareImage: Image?
 
     var body: some View {
@@ -68,8 +70,11 @@ struct IslandScreen: View {
                 .padding(.horizontal, 24)
                 .padding(.top, 8)
 
-                TerrainView(island: store.island ?? store.sampleIsland, level: level)
-                    .accessibilityLabel("Your island with the water at \(Int(level)) of 100.")
+                TerrainView(island: store.island ?? store.sampleIsland, level: level) { id in
+                    detail = profile.tasks.first { $0.id == id }
+                }
+                .accessibilityLabel("Your island with the water at \(Int(level)) of 100.")
+                .accessibilityHint("Tap a peak to open its task.")
 
                 legend(tasks: tasks, tide: tide)
                     .padding(.horizontal, 24)
@@ -88,6 +93,10 @@ struct IslandScreen: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 18)
 
+                weekCard(profile: profile, tide: tide)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 10)
+
                 Text("Water level from \(tide.source). Elevations are model estimates; see How we measure.")
                     .font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
                     .padding(.horizontal, 24).padding(.vertical, 18)
@@ -99,6 +108,80 @@ struct IslandScreen: View {
             TaskDetailSheet(task: task, tasks: profile.tasks)
         }
         .sheet(isPresented: $showPlanner) { PlannerView() }
+        .sheet(isPresented: $showCheckIn) { CheckInView() }
+    }
+
+    /// Weekly check-in: a call to log the week, and once there are logs, the trend against scan and plan.
+    private func weekCard(profile: WorkProfile, tide: TideConfig) -> some View {
+        let water = TideModel.waterLevel(tide)
+        let points: [WeekPoint] = store.checkIns.suffix(8).map {
+            WeekPoint(date: $0.weekStart, share: TideModel.underwaterShare(profile.withHours($0.hours).tasks, level: water))
+        }
+        let scanShare = TideModel.underwaterShare(profile.tasks, level: water)
+        let planShare: Double? = store.plan.map { TideModel.underwaterShare(profile.withHours($0).tasks, level: water) }
+        let logged = store.thisWeek != nil
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(logged ? "This week is logged" : "Log this week").font(Theme.sans(16, weight: .semibold)).foregroundStyle(Theme.bone)
+                    Text(points.isEmpty
+                         ? "One minute: where did your hours actually go? Watch your island move week by week."
+                         : "Share of your week underwater, week by week.")
+                        .font(Theme.sans(13)).foregroundStyle(Theme.mist)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 8)
+                if let last = points.last {
+                    Text(PlannerView.percent(last.share)).font(Theme.serif(28))
+                        .foregroundStyle(last.share < scanShare - 0.005 ? Theme.signalSoft : Theme.tide)
+                }
+            }
+            if points.count >= 2 {
+                Chart {
+                    RuleMark(y: .value("Scan", scanShare * 100))
+                        .foregroundStyle(Theme.faint)
+                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    if let planShare {
+                        RuleMark(y: .value("Plan", planShare * 100))
+                            .foregroundStyle(Theme.signalSoft.opacity(0.7))
+                            .lineStyle(StrokeStyle(lineWidth: 1, dash: [6, 4]))
+                    }
+                    ForEach(points) { point in
+                        LineMark(x: .value("Week", point.date), y: .value("Underwater", point.share * 100))
+                            .foregroundStyle(Theme.tide)
+                            .interpolationMethod(.monotone)
+                        PointMark(x: .value("Week", point.date), y: .value("Underwater", point.share * 100))
+                            .foregroundStyle(Theme.tide)
+                            .symbolSize(28)
+                    }
+                }
+                .chartYScale(domain: 0...100)
+                .chartYAxis {
+                    AxisMarks(values: [0, 50, 100]) { value in
+                        AxisGridLine().foregroundStyle(Theme.line)
+                        AxisValueLabel { Text("\(value.as(Int.self) ?? 0)%").font(Theme.mono(9)).foregroundStyle(Theme.faint) }
+                    }
+                }
+                .chartXAxis {
+                    AxisMarks(values: .stride(by: .weekOfYear)) { _ in
+                        AxisValueLabel(format: .dateTime.month(.abbreviated).day()).font(Theme.mono(9)).foregroundStyle(Theme.faint)
+                    }
+                }
+                .frame(height: 110)
+                .accessibilityLabel("Share of your week underwater over the logged weeks.")
+                HStack(spacing: 14) {
+                    legendItem(Theme.tide, "logged")
+                    legendItem(Theme.faint, "scan")
+                    if planShare != nil { legendItem(Theme.signalSoft, "plan") }
+                }
+                .font(Theme.mono(10.5))
+            }
+            Button(logged ? "Update this week" : "Log this week") { showCheckIn = true }
+                .buttonStyle(GhostButtonStyle())
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16).fill(Theme.trench))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.line, lineWidth: 1))
     }
 
     private func planCard(profile: WorkProfile, tide: TideConfig) -> some View {
@@ -161,6 +244,13 @@ struct IslandScreen: View {
             Text(text).foregroundStyle(Theme.mist)
         }
     }
+}
+
+/// One logged week on the progress chart.
+struct WeekPoint: Identifiable {
+    let date: Date
+    let share: Double
+    var id: Date { date }
 }
 
 struct TaskRow: View {

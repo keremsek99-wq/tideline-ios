@@ -223,7 +223,9 @@ struct AtlasDetailView: View {
                 .padding(.horizontal, 24)
 
                 if let island {
-                    TerrainView(island: island, level: water)
+                    TerrainView(island: island, level: water) { id in
+                        detail = tasks.first { $0.id == id }
+                    }
                         .accessibilityLabel("\(occupation.title) as an island with the water at \(Int(water)) of 100.")
                     stats(tide: tide)
                         .padding(.horizontal, 24)

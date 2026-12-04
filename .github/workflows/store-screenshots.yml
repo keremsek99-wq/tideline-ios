@@ -75,14 +75,15 @@ jobs:
             xcrun simctl terminate "$UDID" com.keremsekerci.abovewater || true
             sleep 1
           }
-          shot 01-onboarding 7 -seedState empty -screen onboarding
-          shot 02-scan 6 -seedState empty -screen scan
-          shot 03-reveal 8 -seedState sample -screen reveal
-          shot 04-island 7 -seedState sample -screen main -tab island
-          shot 05-forecast-pro 7 -seedState sample -screen main -tab forecast -proOverride YES
-          shot 06-you 6 -seedState sample -screen main -tab you
-          shot 07-paywall 7 -seedState sample -screen paywall -paywallMock YES
-          sips -g pixelWidth -g pixelHeight shots/04-island.png
+          shot 01-island 7 -seedState sample -screen main -tab island
+          shot 02-reveal 8 -seedState sample -screen reveal
+          shot 03-task-detail 6 -seedState sample -screen taskdetail
+          shot 04-planner 7 -seedState sample -screen planner -proOverride YES
+          shot 05-atlas 6 -seedState sample -screen main -tab atlas
+          shot 06-forecast-pro 7 -seedState sample -screen main -tab forecast -proOverride YES
+          shot 07-scan 6 -seedState empty -screen scan
+          shot 08-checkin 6 -seedState sample -seedCheckIns YES -screen checkin
+          sips -g pixelWidth -g pixelHeight shots/01-island.png
 
       - name: Publish to the store-screenshots branch
         env:

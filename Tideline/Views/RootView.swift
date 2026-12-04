@@ -8,7 +8,7 @@ struct RootView: View {
         case onboarding, scan, reveal, main
         #if DEBUG
         /// Screenshot-only screens shown on their own.
-        case paywall, planner, taskDetail
+        case paywall, planner, taskDetail, checkIn
         #endif
     }
 
@@ -36,6 +36,8 @@ struct RootView: View {
                 PaywallView()
             case .planner:
                 PlannerView()
+            case .checkIn:
+                CheckInView()
             case .taskDetail:
                 let sample = store.profile ?? store.sample
                 if let task = sample.tasks.max(by: { $0.hoursPerWeek < $1.hoursPerWeek }) {
@@ -75,6 +77,7 @@ struct RootView: View {
         case "paywall": return .paywall
         case "planner": return .planner
         case "taskdetail": return .taskDetail
+        case "checkin": return .checkIn
         default: return nil
         }
     }
