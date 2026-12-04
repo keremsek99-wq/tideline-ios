@@ -219,5 +219,5 @@ private struct TeaserLine: Shape {
 }
 
 private extension String {
-    var capitalizedFirst: String { prefix(1).uppercased() + String(dropFirst()) }
+    var capitalizedFirst: String { self.prefix(1).uppercased() + String(self.dropFirst()) }
 }

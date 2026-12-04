@@ -64,13 +64,12 @@ actor Backend {
             var reliability: Double
             var source: String
         }
-        guard AppConfig.backendConfigured,
-              let data = try? await call(
-                  path: "/rest/v1/tide_configs?select=h50_hours,measured_at,reliability,source&order=measured_at.desc,id.desc&limit=1",
-                  method: "GET", body: nil, authorized: false
-              ),
-              let row = try? JSONDecoder().decode([Row].self, from: data).first
-        else { return nil }
+        guard AppConfig.backendConfigured else { return nil }
+        let data = try? await call(
+            path: "/rest/v1/tide_configs?select=h50_hours,measured_at,reliability,source&order=measured_at.desc,id.desc&limit=1",
+            method: "GET", body: nil, authorized: false
+        )
+        guard let data, let row = try? JSONDecoder().decode([Row].self, from: data).first else { return nil }
         var tide = TideConfig.fallback
         tide.h50Hours = row.h50_hours
         tide.measuredAt = row.measured_at
@@ -82,8 +81,11 @@ actor Backend {
     /// Deletes the server copy of the user's island (profile cascade) and forgets the session.
     func deleteRemoteData() async {
         let hasSession = session != nil || Keychain.read("session") != nil
-        if AppConfig.backendConfigured, hasSession, let current = try? await validSession() {
-            _ = try? await call(path: "/rest/v1/profiles?id=eq.\(current.userID)", method: "DELETE", body: nil, authorized: true)
+        if AppConfig.backendConfigured && hasSession {
+            let current = try? await validSession()
+            if let current {
+                _ = try? await call(path: "/rest/v1/profiles?id=eq.\(current.userID)", method: "DELETE", body: nil, authorized: true)
+            }
         }
         session = nil
         Keychain.delete("session")
@@ -96,8 +98,12 @@ actor Backend {
             session = try? JSONDecoder().decode(Session.self, from: data)
         }
         if let s = session, s.expiresAt > Date().addingTimeInterval(60) { return s }
-        if let s = session, let refreshed = try? await refresh(s.refreshToken) { return store(refreshed) }
-        return store(try await signInAnonymously())
+        if let s = session {
+            let refreshed = try? await refresh(s.refreshToken)
+            if let refreshed { return store(refreshed) }
+        }
+        let fresh = try await signInAnonymously()
+        return store(fresh)
     }
 
     private func store(_ s: Session) -> Session {

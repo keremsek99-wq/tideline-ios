@@ -62,7 +62,8 @@ final class ProEntitlement: ObservableObject {
         isPurchasing = true
         defer { isPurchasing = false }
         do {
-            switch try await product.purchase() {
+            let result = try await product.purchase()
+            switch result {
             case .success(let verification):
                 if case .verified(let transaction) = verification {
                     await transaction.finish()
