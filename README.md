@@ -45,4 +45,8 @@ The source is public so the work can be followed; it is **not** open source.
 
 O*NET task statements and exposure labels: Eloundou, Manning, Mishkin, Rock (2023),
 "GPTs are GPTs", github.com/openai/GPTs-are-GPTs (MIT). Frontier time horizon: METR.
+This product includes information from the O*NET 27.2 Database by the U.S. Department of Labor,
+Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a
+trademark of USDOL/ETA. Above Water has modified all or some of this information. USDOL/ETA has not
+approved, endorsed, or tested these modifications.
 Instrument Serif: SIL Open Font License (`Tideline/Resources/Fonts/OFL.txt`).

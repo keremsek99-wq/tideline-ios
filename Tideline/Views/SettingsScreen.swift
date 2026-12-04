@@ -39,6 +39,9 @@ struct SettingsScreen: View {
                     .font(Theme.sans(14)).foregroundStyle(Theme.mist)
                 Text("These are model estimates, not predictions about your job. Underwater means AI can do the task end to end, not that the job disappears.")
                     .font(Theme.sans(14)).foregroundStyle(Theme.mist)
+                // Attribution required by the O*NET CC BY 4.0 license.
+                Text("This app includes information from the O*NET 27.2 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA), used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. Above Water has modified all or some of this information. USDOL/ETA has not approved, endorsed, or tested these modifications.")
+                    .font(Theme.sans(12)).foregroundStyle(Theme.faint)
             }
 
             Section {

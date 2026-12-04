@@ -17,10 +17,11 @@ a{color:#4FE3D2}
 <body>
 <main>
 <h1>Privacy</h1>
-<p class="meta">Last updated 4 December 2026</p>
+<p class="meta">Last updated 4 December 2026 (scan cache added)</p>
 
 <h2>What you give us</h2>
 <p>When you scan your week, Above Water sends your role and the description of your week to our server. The server asks an AI model (Anthropic's Claude) to split it into tasks and stores the result: task names, hours, scoring factors and the moves we suggest. That is your island.</p>
+<p>So that the same description always gives the same island, the server also keeps the AI model's analysis of a description for 30 days, filed under a one-way fingerprint (SHA-256) of the role and description text. That record holds no identifier and is not linked to you or your device.</p>
 
 <h2>Who you are to us</h2>
 <p>No account, email or name is needed. The app signs in with an anonymous identifier so your island can be updated when the tide moves. If you allow notifications, we store your device's push token to send them.</p>
@@ -36,10 +37,10 @@ a{color:#4FE3D2}
 <p>Supabase (database and server functions) and Anthropic (task analysis). Purchases are handled by Apple; we never see your payment details.</p>
 
 <h2>Deleting your data</h2>
-<p>In the app: You → Delete my data. This removes your island from your phone and from our server. Subscriptions are managed in your Apple ID settings.</p>
+<p>In the app: You → Delete my data. This removes your island and your anonymous identifier's data from your phone and from our server. The unlinked 30-day analysis record described above expires on its own. Subscriptions are managed in your Apple ID settings.</p>
 
 <h2>Contact</h2>
-<p>Questions: <a href="https://github.com/keremsek99-wq/tideline-ios/issues">open an issue</a>.</p>
+<p>Questions: see <a href="support.html">Support</a>.</p>
 </main>
 </body>
 </html>
