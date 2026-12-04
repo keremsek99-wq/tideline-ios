@@ -49,10 +49,10 @@ struct RevealView: View {
 
             HStack(spacing: 8) {
                 StatTile(title: "Horizon", value: Format.months(horizon), unit: horizon.map { $0 < 1 ? "" : "mo" } ?? "")
-                StatTile(title: "Shoreline", value: "\(statuses.filter { $0 == .shoreline }.count)",
-                         unit: "tasks", color: Theme.shore)
-                StatTile(title: "High ground", value: "\(statuses.filter { $0 == .highGround || $0 == .summit }.count)",
-                         unit: "tasks", color: Theme.signal)
+                let shoreCount = statuses.filter { $0 == .shoreline }.count
+                let highCount = statuses.filter { $0 == .highGround || $0 == .summit }.count
+                StatTile(title: "Shoreline", value: "\(shoreCount)", unit: shoreCount == 1 ? "task" : "tasks", color: Theme.shore)
+                StatTile(title: "High ground", value: "\(highCount)", unit: highCount == 1 ? "task" : "tasks", color: Theme.signal)
             }
             .padding(.horizontal, 24)
             .padding(.top, 18)

@@ -52,7 +52,8 @@ struct ForecastScreen: View {
                     .accessibilityElement(children: .combine)
                 }
 
-                Group {
+                // A VStack, not a Group: a Group would repeat the blur and the lock card on every child.
+                VStack(alignment: .leading, spacing: 14) {
                     chart(profile: profile, tide: tide)
                         .frame(height: 110)
                         .padding(.horizontal, 24)
