@@ -396,6 +396,25 @@ const PROMPT_ID = await cacheKey([MODEL, SYSTEM, JSON.stringify(TOOL)]);
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
 
+/** Every charted occupation with its share underwater and horizon against the current tide. */
+async function rankings(db: SupabaseClient) {
+  const tide = await currentTide(db);
+  const level = waterLevel(tide);
+  const { data } = await db.from("occupation_islands").select("soc_code, pairs, occupations(title)")
+    .eq("prompt_id", PROMPT_ID).not("pairs", "is", null).limit(1000);
+  type Row = { soc_code: string; pairs: [number, number][]; occupations: { title: string } | { title: string }[] | null };
+  const jobs = ((data ?? []) as Row[]).filter((r) => Array.isArray(r.pairs) && r.pairs.length > 0).map((r) => {
+    const occ = Array.isArray(r.occupations) ? r.occupations[0] : r.occupations;
+    return {
+      socCode: r.soc_code,
+      title: occ?.title ?? r.soc_code,
+      underwaterShare: underwaterShare(r.pairs, level),
+      horizonMonths: horizonMonths(tide, r.pairs, "trend"),
+    };
+  });
+  return { measuredAt: tide.measuredAt, jobs };
+}
+
 async function currentTide(db: SupabaseClient) {
   const { data } = await db.from("tide_configs").select("h50_hours, measured_at, reliability, source")
     .order("measured_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle();
@@ -413,12 +432,14 @@ Deno.serve(async (req) => {
   const { data: auth, error: authError } = await db.auth.getUser(jwt);
   if (authError || !auth.user) return json({ error: "unauthorized" }, 401);
 
-  let body: { soc?: unknown };
+  let body: { soc?: unknown; list?: unknown };
   try {
     body = await req.json();
   } catch {
     return json({ error: "bad_json" }, 400);
   }
+  if (body.list === true) return json(await rankings(db));
+
   const soc = String(body.soc ?? "").trim();
   if (!/^\d{2}-\d{4}\.\d{2}$/.test(soc)) return json({ error: "bad_soc" }, 422);
 
@@ -463,6 +484,8 @@ ${onet.map((t) => `${t.task_id}: ${t.task}`).join("\n")}`;
   if (tasks.length < 2) return json({ error: "not_enough_tasks" }, 422);
 
   const pairs = tasks.map((t) => [t.elevation, t.hoursPerWeek] as [number, number]);
+  // Best effort: rankings read these; elevation doesn't depend on the tide.
+  await db.from("occupation_islands").update({ pairs }).eq("soc_code", soc).eq("prompt_id", PROMPT_ID);
   return json({
     socCode: soc,
     title: occupation.title,

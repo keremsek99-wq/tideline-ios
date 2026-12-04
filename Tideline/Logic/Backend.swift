@@ -61,6 +61,20 @@ actor Backend {
         var tasks: [WorkTask]
     }
 
+    /// One charted occupation in the atlas rankings, against the current tide.
+    struct AtlasJob: Decodable, Identifiable, Hashable {
+        var socCode: String
+        var title: String
+        var underwaterShare: Double
+        var horizonMonths: Double?
+        var id: String { socCode }
+        var occupation: Occupation { Occupation(socCode: socCode, title: title) }
+    }
+
+    private struct AtlasRankings: Decodable {
+        var jobs: [AtlasJob]
+    }
+
     private var session: Session?
     private let decoder: JSONDecoder = {
         let d = JSONDecoder()
@@ -97,6 +111,17 @@ actor Backend {
         let data = try await call(path: "/functions/v1/atlas", method: "POST", body: body, authorized: true)
         do {
             return try decoder.decode(AtlasResponse.self, from: data)
+        } catch {
+            throw BackendError.decoding
+        }
+    }
+
+    /// Every occupation charted so far, with its share underwater and horizon.
+    func atlasRankings() async throws -> [AtlasJob] {
+        let body = try JSONSerialization.data(withJSONObject: ["list": true])
+        let data = try await call(path: "/functions/v1/atlas", method: "POST", body: body, authorized: true)
+        do {
+            return try decoder.decode(AtlasRankings.self, from: data).jobs
         } catch {
             throw BackendError.decoding
         }

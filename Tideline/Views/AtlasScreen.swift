@@ -6,6 +6,7 @@ struct AtlasScreen: View {
     @State private var results: [Backend.Occupation] = []
     @State private var searching = false
     @State private var searchError: String?
+    @State private var jobs: [Backend.AtlasJob] = []
 
     static let popular: [Backend.Occupation] = [
         .init(socCode: "15-1252.00", title: "Software Developers"),
@@ -43,21 +44,23 @@ struct AtlasScreen: View {
                         .padding(.horizontal, 24)
 
                     let trimmed = query.trimmingCharacters(in: .whitespaces)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Kicker(trimmed.count >= 2 ? "Closest matches" : "Popular")
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 6)
-                        if let searchError, trimmed.count >= 2 {
-                            Text(searchError).font(Theme.sans(14)).foregroundStyle(Theme.shore).padding(12)
+                    if trimmed.count >= 2 {
+                        section("Closest matches", results)
+                        if let searchError {
+                            Text(searchError).font(Theme.sans(14)).foregroundStyle(Theme.shore).padding(.horizontal, 24)
                         }
-                        ForEach(trimmed.count >= 2 ? results : Self.popular) { occupation in
-                            NavigationLink(value: occupation) {
-                                OccupationRow(title: occupation.title, code: occupation.socCode)
-                            }
-                            .buttonStyle(.plain)
+                    } else {
+                        if jobs.count >= 6 {
+                            section("Highest ground", Self.highest(jobs).map(\.occupation))
+                            section("Most underwater", Self.lowest(jobs).map(\.occupation))
+                        }
+                        section("Popular", Self.popular)
+                        if !jobs.isEmpty {
+                            Text("\(jobs.count) jobs charted so far. Every job someone opens joins the rankings.")
+                                .font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
+                                .padding(.horizontal, 24)
                         }
                     }
-                    .padding(.horizontal, 12)
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 24)
@@ -69,6 +72,38 @@ struct AtlasScreen: View {
             .toolbar(.hidden, for: .navigationBar)
         }
         .task(id: query) { await search() }
+        .task { await loadRankings() }
+    }
+
+    private func section(_ title: String, _ occupations: [Backend.Occupation]) -> some View {
+        let byCode = Dictionary(jobs.map { ($0.socCode, $0) }, uniquingKeysWith: { first, _ in first })
+        return VStack(alignment: .leading, spacing: 2) {
+            Kicker(title)
+                .padding(.horizontal, 12)
+                .padding(.bottom, 6)
+            ForEach(occupations) { occupation in
+                NavigationLink(value: occupation) {
+                    OccupationRow(title: occupation.title, code: occupation.socCode, job: byCode[occupation.socCode])
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+    }
+
+    private func loadRankings() async {
+        if let loaded = try? await Backend.shared.atlasRankings() {
+            jobs = loaded
+        }
+    }
+
+    /// Jobs that stay dry longest on the Trend (no horizon = more than half the week never floods in range).
+    static func highest(_ jobs: [Backend.AtlasJob]) -> [Backend.AtlasJob] {
+        Array(jobs.sorted { ($0.horizonMonths ?? 999, -$0.underwaterShare) > ($1.horizonMonths ?? 999, -$1.underwaterShare) }.prefix(5))
+    }
+
+    static func lowest(_ jobs: [Backend.AtlasJob]) -> [Backend.AtlasJob] {
+        Array(jobs.sorted { ($0.underwaterShare, -($0.horizonMonths ?? 999)) > ($1.underwaterShare, -($1.horizonMonths ?? 999)) }.prefix(5))
     }
 
     private var searchField: some View {
@@ -118,6 +153,7 @@ struct AtlasScreen: View {
 private struct OccupationRow: View {
     let title: String
     let code: String
+    var job: Backend.AtlasJob? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -127,9 +163,19 @@ private struct OccupationRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(Theme.sans(15, weight: .medium)).foregroundStyle(Theme.bone)
                     .multilineTextAlignment(.leading)
+                    .lineLimit(2)
                 Text("O*NET \(code)").font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
             }
             Spacer(minLength: 4)
+            if let job {
+                VStack(alignment: .trailing, spacing: 1) {
+                    Text(PlannerView.percent(job.underwaterShare))
+                        .font(Theme.mono(13, weight: .medium))
+                        .foregroundStyle(job.underwaterShare > 0.5 ? Theme.tide : Theme.signalSoft)
+                    Text("under").font(Theme.mono(9.5)).foregroundStyle(Theme.faint)
+                }
+                .accessibilityElement(children: .combine)
+            }
             Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
         }
         .padding(.horizontal, 12)
