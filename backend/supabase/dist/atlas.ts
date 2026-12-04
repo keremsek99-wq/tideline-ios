@@ -279,7 +279,7 @@ unit_minutes: time a skilled person needs for ONE finished unit, end to end, inc
   960-2400: a strategy, positioning or pricing decision, a campaign plan (days of work)
   4800-9600: a multi-week project
 
-physical: 0 screen or calls only | 0.25 sometimes needs to be somewhere in person | 0.5 regularly handles things or works on site | 0.75 mostly hands-on with tools, equipment or people's bodies | 1 the task is physical work (care, repair, installation)
+physical: does the task need a body in a particular place? 0 screen or calls only | 0.25 sometimes needs to be somewhere in person | 0.5 must be done in person on site (a shop floor, a ward, a classroom, a client's premises) | 0.75 hands-on with tools, equipment, goods or people's bodies | 1 the task is physical work itself (care, repair, installation, surgery)
 
 trust: 0 the output is judged on its own | 0.25 some rapport helps | 0.5 a working relationship matters | 0.75 the value comes largely from a relationship (key clients, patients' families, candid interviews) | 1 the relationship is the product (therapy, high-stakes negotiation, earning a leadership team's trust)
 
@@ -295,6 +295,8 @@ Reference tasks (unit_minutes, physical, trust, accountability, ambiguity):
 - Consultant, market-entry recommendation: 2400, 0, 0.5, 0.75, 0.75
 - School principal, resolving a conflict between staff: 60, 0.5, 1, 0.75, 0.75
 - Electrician, installing a distribution panel: 240, 1, 0.25, 0.75, 0.25
+- Shop assistant, helping customers on the floor: 15, 0.5, 0.5, 0, 0.25
+- Physician, examining a patient: 30, 0.75, 0.75, 1, 0.5
 
 Be calibrated, not alarmist. Do not inflate or deflate scores to make the result look better or worse.`;
 

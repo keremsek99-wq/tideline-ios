@@ -56,12 +56,21 @@ other two pass.
   four premiums from five anchored levels (0, 0.25, 0.5, 0.75, 1), with reference tasks from roles
   outside our eval set. Off-scale values are snapped (`scan_logic.ts`). `temperature` is not accepted
   by the current model, so the scales do the stabilising.
+- Physical scale (2026-12-04): "must be done in person on site" is at least 0.5, with shop-floor and
+  patient-exam reference tasks. Without it the model rated in-person service work as screen work.
 - Identical input returns identical scoring: `scan_cache` keys the model's tool output by
   SHA-256(model, prompt, tool schema, role, week), case- and whitespace-insensitive, for 30 days.
   Changing the prompt or model starts a fresh cache. Scoring is re-applied to the current tide on every hit.
 - Eval (2026-12-04, 3 runs each, before → after scales): accountant share 64% → 64% with most tasks now
   identical run to run; nurse 21% → 21%; product marketing 30–45% → 45–57% (tasks near the waterline flip);
   software engineer 93–100% underwater after.
+
+## Atlas
+
+`functions/atlas` builds the typical 40-hour week of an O*NET occupation from its task statements with the
+same prompt scales as the scan, stores the model's task list in `occupation_islands` (one row per occupation
+and prompt version, public read) and re-scores it against the current tide on every call. New builds are
+capped at 20 per user per day (`atlas_events`). The app's popular list is pre-built after each prompt change.
 
 ## Calibration notes (open)
 
