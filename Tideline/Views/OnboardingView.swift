@@ -9,7 +9,7 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 WaveMark()
-                Text("TIDELINE").font(Theme.mono(12, weight: .medium)).tracking(3.6).foregroundStyle(Theme.bone)
+                Text("ABOVE WATER").font(Theme.mono(12, weight: .medium)).tracking(3.2).foregroundStyle(Theme.bone)
                 Spacer()
             }
             .padding(.horizontal, 24)
@@ -32,7 +32,7 @@ struct OnboardingView: View {
                     .accessibilityAddTraits(.isHeader)
                     .rise(shown, delay: 0.25)
 
-                Text("Every few months, AI can finish longer work on its own. Tideline turns your week into an island and shows which tasks are already underwater, and where your high ground is.")
+                Text("Every few months, AI can finish longer work on its own. Above Water turns your week into an island and shows which tasks are already underwater, and where your high ground is.")
                     .font(Theme.sans(15))
                     .foregroundStyle(Theme.mist)
                     .lineSpacing(3)

@@ -22,7 +22,7 @@ struct SettingsScreen: View {
                 Button("Rescan my week", action: onRescan)
             }
 
-            Section("Tideline Pro") {
+            Section("Above Water Pro") {
                 if pro.isPro {
                     Label("Pro is active", systemImage: "checkmark.seal")
                     Button("Manage subscription") { manageSubscription = true }

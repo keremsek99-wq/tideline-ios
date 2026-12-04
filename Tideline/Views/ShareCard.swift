@@ -14,7 +14,7 @@ struct ShareCard: View {
 
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("TIDELINE").font(Theme.mono(11, weight: .medium)).tracking(3)
+                Text("ABOVE WATER").font(Theme.mono(11, weight: .medium)).tracking(2.6)
                 Spacer()
                 Text(Date.now.formatted(.dateTime.day().month(.abbreviated).year())).font(Theme.mono(11))
                     .foregroundStyle(Theme.mist)
@@ -42,7 +42,7 @@ struct ShareCard: View {
             .padding(.top, 14)
             Spacer(minLength: 0)
             Text("What's yours?").font(Theme.serif(26, italic: true)).foregroundStyle(Theme.tide)
-            Text("Tideline · on the App Store").font(Theme.mono(11)).foregroundStyle(Theme.mist).padding(.top, 4)
+            Text("Above Water · on the App Store").font(Theme.mono(11)).foregroundStyle(Theme.mist).padding(.top, 4)
         }
         .foregroundStyle(Theme.bone)
         .padding(28)

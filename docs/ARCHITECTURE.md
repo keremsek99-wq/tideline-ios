@@ -1,6 +1,6 @@
-# Tideline — architecture
+# Above Water (codename Tideline) — architecture
 
-Tideline draws a person's working week as an island. Every task is a peak; its height
+Above Water draws a person's working week as an island. Every task is a peak; its height
 (*elevation*) is how hard the task is for AI to take over. The water is the frontier's
 measured capability and rises with every frontier release.
 
@@ -66,7 +66,7 @@ other two pass.
 2. `supabase link --project-ref <ref>` from `backend/`, then `supabase db push` (runs the migration).
 3. `DATABASE_URL=… backend/supabase/load_seed.sh` (O*NET occupations and tasks).
 4. Secrets: `supabase secrets set ANTHROPIC_API_KEY=… TIDE_ADMIN_TOKEN=…` and, for pushes,
-   `APNS_KEY_P8 APNS_KEY_ID APNS_TEAM_ID APNS_TOPIC=com.keremsekerci.tideline`.
+   `APNS_KEY_P8 APNS_KEY_ID APNS_TEAM_ID APNS_TOPIC=com.keremsekerci.abovewater`.
 5. `supabase functions deploy scan` and `supabase functions deploy tide --no-verify-jwt`
    (tide authenticates with its own admin header).
 6. Put the project URL and anon key in `Tideline/Logic/AppConfig.swift`.
@@ -81,8 +81,8 @@ curl -X POST "$SUPABASE_URL/functions/v1/tide" -H "x-tideline-admin: $TIDE_ADMIN
 
 ## App Store Connect
 
-- Bundle id `com.keremsekerci.tideline`, app name to be checked for availability.
-- Subscription group *Tideline Pro*: `tideline.pro.yearly` ($79.99, 1-week free trial), `tideline.pro.monthly` ($12.99).
+- Bundle id `com.keremsekerci.abovewater`, App Store name "Above Water" (subtitle: "Your AI job forecast").
+- Subscription group *Above Water Pro*: `abovewater.pro.yearly` ($79.99, 1-week free trial), `abovewater.pro.monthly` ($12.99).
 - TestFlight: `.github/workflows/testflight.yml`, same secrets as Serum (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`).
 
 ## Week 2

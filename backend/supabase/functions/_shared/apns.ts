@@ -14,7 +14,7 @@ export function apnsConfigFromEnv(): ApnsConfig | null {
   const keyP8 = Deno.env.get("APNS_KEY_P8");
   const keyId = Deno.env.get("APNS_KEY_ID");
   const teamId = Deno.env.get("APNS_TEAM_ID");
-  const topic = Deno.env.get("APNS_TOPIC") ?? "com.keremsekerci.tideline";
+  const topic = Deno.env.get("APNS_TOPIC") ?? "com.keremsekerci.abovewater";
   if (!keyP8 || !keyId || !teamId) return null;
   return { keyP8: keyP8.replace(/\\n/g, "\n"), keyId, teamId, topic };
 }

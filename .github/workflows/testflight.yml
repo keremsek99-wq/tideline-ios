@@ -5,7 +5,7 @@
 #
 # The key needs App Manager access to upload a build. Admin is needed the
 # first time, so Xcode can create the Apple Distribution certificate and the
-# App Store provisioning profile for com.keremsekerci.tideline.
+# App Store provisioning profile for com.keremsekerci.abovewater.
 # Register that bundle id and create the App Store Connect app record first.
 # This workflow is not run on push or pull request.
 

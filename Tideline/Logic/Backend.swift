@@ -168,7 +168,7 @@ actor Backend {
 
 /// Minimal keychain wrapper for the session tokens.
 enum Keychain {
-    private static let service = "com.keremsekerci.tideline"
+    private static let service = "com.keremsekerci.abovewater"
 
     static func read(_ key: String) -> Data? {
         let query: [String: Any] = [

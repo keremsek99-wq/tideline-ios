@@ -1,6 +1,8 @@
-# Tideline
+# Above Water
 
-**The water is rising.** Tideline turns your week into an island and shows which tasks AI can
+*Codename Tideline. The App Store already has a "Tideline" (tide forecasts), so the product ships as Above Water; code, targets and this repo keep the codename.*
+
+**The water is rising.** Above Water turns your week into an island and shows which tasks AI can
 already do on its own (underwater), which are next (shoreline) and where your high ground is.
 Every frontier release raises the tide; the app re-scores your island and tells you what to do this week.
 

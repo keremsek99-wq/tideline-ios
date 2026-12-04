@@ -91,10 +91,10 @@ jobs:
           mkdir -p shots
           shot() {
             name=$1; wait=$2; shift 2
-            xcrun simctl launch "$UDID" com.keremsekerci.tideline "$@"
+            xcrun simctl launch "$UDID" com.keremsekerci.abovewater "$@"
             sleep "$wait"
             xcrun simctl io "$UDID" screenshot "shots/$name.png"
-            xcrun simctl terminate "$UDID" com.keremsekerci.tideline || true
+            xcrun simctl terminate "$UDID" com.keremsekerci.abovewater || true
             sleep 1
           }
           shot 01-onboarding 6 -seedState empty -screen onboarding

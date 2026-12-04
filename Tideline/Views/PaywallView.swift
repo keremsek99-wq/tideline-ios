@@ -24,7 +24,7 @@ struct PaywallView: View {
                 teaser
 
                 VStack(alignment: .leading, spacing: 4) {
-                    Kicker("Tideline Pro", color: Theme.tide)
+                    Kicker("Above Water Pro", color: Theme.tide)
                     (Text("Stay above ") + Text("water.").font(Theme.serif(40, italic: true)).foregroundColor(Theme.tide))
                         .font(Theme.serif(40)).foregroundStyle(Theme.bone)
                         .accessibilityAddTraits(.isHeader)

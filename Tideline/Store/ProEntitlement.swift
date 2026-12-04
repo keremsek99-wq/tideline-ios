@@ -1,13 +1,13 @@
 import Foundation
 import StoreKit
 
-/// Tideline Pro, StoreKit 2. Same shape as Serum's PlusEntitlement.
+/// Above Water Pro, StoreKit 2. Same shape as Serum's PlusEntitlement.
 @MainActor
 final class ProEntitlement: ObservableObject {
     static let shared = ProEntitlement()
 
-    static let yearlyID = "tideline.pro.yearly"
-    static let monthlyID = "tideline.pro.monthly"
+    static let yearlyID = "abovewater.pro.yearly"
+    static let monthlyID = "abovewater.pro.monthly"
     static let productIDs = [yearlyID, monthlyID]
 
     @Published private(set) var purchased = false
