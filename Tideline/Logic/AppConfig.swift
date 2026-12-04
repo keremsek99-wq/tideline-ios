@@ -10,5 +10,4 @@ enum AppConfig {
 
     static let privacyURL = URL(string: "https://keremsek99-wq.github.io/tideline-ios/privacy.html")!
     static let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
-    static let supportEmail = "support@tideline.app"
 }

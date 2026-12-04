@@ -34,6 +34,11 @@ cd backend/supabase/functions && deno test --allow-read _shared/ && deno check s
 iOS unit tests run in CI (`.github/workflows/build.yml`), which also pushes simulator
 screenshots to the `ci-screenshots` branch.
 
+## License
+
+The source is public so the work can be followed; it is **not** open source.
+© 2026 Kerem Sekerci. All rights reserved. Third-party data and fonts keep their own licenses (below).
+
 ## Data
 
 O*NET task statements and exposure labels: Eloundou, Manning, Mishkin, Rock (2023),
