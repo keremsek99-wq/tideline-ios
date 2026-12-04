@@ -1,0 +1,98 @@
+# Full-resolution App Store screenshots (6.9", 1320 x 2868) from the iPhone 16 Pro Max simulator.
+# Raw captures go to the `store-screenshots` branch; marketing frames are composed from them by
+# `scripts/compose_store_shots.py`.
+
+name: store-screenshots
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/store-screenshots.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pick iPhone 16 Pro Max simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          for runtime in sorted(devices, reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for d in devices[runtime]:
+                  if d['name'] == 'iPhone 16 Pro Max':
+                      print(d['udid'])
+                      sys.exit(0)
+          sys.exit('no iPhone 16 Pro Max simulator found')
+          ")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Tideline.xcodeproj \
+            -scheme Tideline \
+            -destination "id=$UDID" \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual \
+            "CODE_SIGN_IDENTITY=-" \
+            DEVELOPMENT_TEAM= \
+            | tail -5
+
+      - name: Capture
+        run: |
+          set -euo pipefail
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 \
+            --cellularMode active --cellularBars 4 --wifiMode active --wifiBars 3 --dataNetwork wifi
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Tideline.app
+          mkdir -p shots
+          shot() {
+            name=$1; wait=$2; shift 2
+            xcrun simctl launch "$UDID" com.keremsekerci.abovewater "$@"
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "shots/$name.png"
+            xcrun simctl terminate "$UDID" com.keremsekerci.abovewater || true
+            sleep 1
+          }
+          shot 01-onboarding 7 -seedState empty -screen onboarding
+          shot 02-scan 6 -seedState empty -screen scan
+          shot 03-reveal 8 -seedState sample -screen reveal
+          shot 04-island 7 -seedState sample -screen main -tab island
+          shot 05-forecast-pro 7 -seedState sample -screen main -tab forecast -proOverride YES
+          shot 06-you 6 -seedState sample -screen main -tab you
+          shot 07-paywall 7 -seedState sample -screen paywall -paywallMock YES
+          sips -g pixelWidth -g pixelHeight shots/04-island.png
+
+      - name: Publish to the store-screenshots branch
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd shots
+          git init -q -b store-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "store screenshots for $GITHUB_SHA"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" store-screenshots
