@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert";
-import { assembleTasks, cleanText, type OnetTask, tideFromRow } from "./scan_logic.ts";
+import { assembleTasks, cleanText, type OnetTask, snapLevel, snapUnitMinutes, tideFromRow, UNIT_MINUTES } from "./scan_logic.ts";
 
 const tide = tideFromRow(null);
 const onet = new Map<number, OnetTask>([
@@ -38,7 +38,7 @@ Deno.test("rejects junk from the model", () => {
   strictEqual(tasks.length, 2, "duplicate (case/space-insensitive) and empty names are dropped");
   strictEqual(tasks[0].name, "b Launch /b copy");
   strictEqual(tasks[0].hoursPerWeek, 80);
-  strictEqual(tasks[0].factors.unitMinutes, 1);
+  strictEqual(tasks[0].factors.unitMinutes, 5, "below the scale snaps to its first step");
   strictEqual(tasks[0].factors.physical, 1);
   strictEqual(tasks[0].onetTaskId, null);
   strictEqual(tasks[1].hoursPerWeek, 1);
@@ -48,4 +48,20 @@ Deno.test("rejects junk from the model", () => {
 
 Deno.test("cleanText caps length", () => {
   strictEqual(cleanText("a".repeat(300), 40).length, 40);
+});
+
+Deno.test("off-scale model values snap to the fixed scales", () => {
+  strictEqual(snapUnitMinutes(100), 90);
+  strictEqual(snapUnitMinutes(110), 120);
+  strictEqual(snapUnitMinutes(2000), 2400);
+  strictEqual(snapUnitMinutes(500000), 9600);
+  ok(UNIT_MINUTES.every((m) => snapUnitMinutes(m) === m), "every step maps to itself");
+  strictEqual(snapLevel(0.8), 0.75);
+  strictEqual(snapLevel(0.9), 1);
+  strictEqual(snapLevel(0.1), 0);
+  strictEqual(snapLevel(-3), 0);
+  const [t] = assembleTasks([{ name: "Report", hours_per_week: 5, unit_minutes: 100, trust: 0.33, ambiguity: 0.6 }], onet, tide);
+  strictEqual(t.factors.unitMinutes, 90);
+  strictEqual(t.factors.trust, 0.25);
+  strictEqual(t.factors.ambiguity, 0.5);
 });

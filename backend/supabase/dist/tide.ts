@@ -205,6 +205,23 @@ export const DEFAULT_SCENARIOS = [
   { id: "foom", label: "FOOM", doublingMonths: 1.65 },
 ];
 
+// Discrete scales keep repeated scans of the same week stable: the model picks a level
+// from these (the tool schema lists them), and anything off-scale is snapped to the nearest one.
+export const UNIT_MINUTES = [5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 360, 480, 960, 1440, 2400, 4800, 9600];
+export const LEVELS = [0, 0.25, 0.5, 0.75, 1];
+
+/** Nearest allowed unit length, compared on a log scale (doublings are what the model counts). */
+export function snapUnitMinutes(minutes: number): number {
+  const target = Math.log2(Math.max(1, minutes));
+  let best = UNIT_MINUTES[0];
+  for (const m of UNIT_MINUTES) {
+    if (Math.abs(Math.log2(m) - target) < Math.abs(Math.log2(best) - target)) best = m;
+  }
+  return best;
+}
+
+export const snapLevel = (v: number): number => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4;
+
 export interface OnetTask {
   task_id: number;
   soc_code: string;
@@ -261,11 +278,11 @@ export function assembleTasks(llmTasks: LlmTask[], onetById: Map<number, OnetTas
     const idRaw = typeof t.onet_task_id === "number" ? t.onet_task_id : Number(t.onet_task_id);
     const onet = Number.isInteger(idRaw) ? onetById.get(idRaw) ?? null : null;
     const factors: TaskFactors = {
-      unitMinutes: num(t.unit_minutes, 1, 120000, 60),
-      physical: num(t.physical, 0, 1, 0),
-      trust: num(t.trust, 0, 1, 0),
-      accountability: num(t.accountability, 0, 1, 0),
-      ambiguity: num(t.ambiguity, 0, 1, 0),
+      unitMinutes: snapUnitMinutes(num(t.unit_minutes, 1, 120000, 60)),
+      physical: snapLevel(num(t.physical, 0, 1, 0)),
+      trust: snapLevel(num(t.trust, 0, 1, 0)),
+      accountability: snapLevel(num(t.accountability, 0, 1, 0)),
+      ambiguity: snapLevel(num(t.ambiguity, 0, 1, 0)),
       beta: onet?.beta ?? null,
       automationTier: onet?.automation_tier ?? null,
     };
