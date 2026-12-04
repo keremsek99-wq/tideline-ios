@@ -58,3 +58,66 @@ struct ShareCard: View {
         return Image(uiImage: image)
     }
 }
+
+/// The card for a job from the Atlas, with the sharer's own number beside it when they have an island.
+struct AtlasShareCard: View {
+    let title: String
+    let island: IslandModel
+    let tasks: [WorkTask]
+    let tide: TideConfig
+    let mine: WorkProfile?
+
+    var body: some View {
+        let level = TideModel.waterLevel(tide)
+        let share = TideModel.underwaterShare(tasks, level: level)
+        let horizon = TideModel.horizonMonths(tasks, scenario: tide.trend, tide: tide)
+
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("ABOVE WATER · ATLAS").font(Theme.mono(11, weight: .medium)).tracking(2.2)
+                Spacer()
+                Text(Date.now.formatted(.dateTime.day().month(.abbreviated).year())).font(Theme.mono(11))
+                    .foregroundStyle(Theme.mist)
+            }
+            Text(title).font(Theme.serif(34)).lineLimit(2).minimumScaleFactor(0.7).padding(.top, 22)
+            HStack(alignment: .top, spacing: 2) {
+                Text("\(Int((share * 100).rounded()))").font(Theme.serif(104))
+                Text("%").font(Theme.serif(48)).foregroundStyle(Theme.tide).padding(.top, 10)
+            }
+            Text("of a typical week is already underwater.").font(Theme.sans(17, weight: .medium))
+            TerrainCanvas(island: island, level: level, phase: 0, showLabels: false)
+                .aspectRatio(TerrainView.aspect, contentMode: .fit)
+                .padding(.top, 14)
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Horizon").font(Theme.mono(11)).foregroundStyle(Theme.mist)
+                    Text(PlannerView.horizon(horizon)).font(Theme.sans(18, weight: .semibold))
+                }
+                Spacer()
+                if let mine {
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text("My week").font(Theme.mono(11)).foregroundStyle(Theme.mist)
+                        Text(PlannerView.percent(TideModel.underwaterShare(mine.tasks, level: level)))
+                            .font(Theme.sans(18, weight: .semibold)).foregroundStyle(Theme.signalSoft)
+                    }
+                }
+            }
+            .padding(.top, 12)
+            Spacer(minLength: 0)
+            Text("Where does your job stand?").font(Theme.serif(24, italic: true)).foregroundStyle(Theme.tide)
+            Text("Above Water · on the App Store").font(Theme.mono(11)).foregroundStyle(Theme.mist).padding(.top, 4)
+        }
+        .foregroundStyle(Theme.bone)
+        .padding(28)
+        .frame(width: 360, height: 640)
+        .background(Theme.trench)
+    }
+
+    @MainActor
+    static func render(title: String, island: IslandModel, tasks: [WorkTask], tide: TideConfig, mine: WorkProfile?) -> Image? {
+        let renderer = ImageRenderer(content: AtlasShareCard(title: title, island: island, tasks: tasks, tide: tide, mine: mine))
+        renderer.scale = 3
+        guard let image = renderer.uiImage else { return nil }
+        return Image(uiImage: image)
+    }
+}

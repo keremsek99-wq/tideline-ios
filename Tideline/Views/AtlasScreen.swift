@@ -2,6 +2,9 @@ import SwiftUI
 
 /// Every job is an island: browse O*NET occupations and see their typical week against the tide.
 struct AtlasScreen: View {
+    /// Picking mode (onboarding): called after the user makes a job's typical week their island.
+    var onPicked: (() -> Void)? = nil
+
     @State private var query = ""
     @State private var results: [Backend.Occupation] = []
     @State private var searching = false
@@ -32,10 +35,13 @@ struct AtlasScreen: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Kicker("Atlas · 923 occupations")
-                        Text("Every job is an island").font(Theme.serif(32)).foregroundStyle(Theme.bone)
+                        Kicker(onPicked == nil ? "Atlas · 923 occupations" : "Start from a typical week")
+                        Text(onPicked == nil ? "Every job is an island" : "Find your job")
+                            .font(Theme.serif(32)).foregroundStyle(Theme.bone)
                             .accessibilityAddTraits(.isHeader)
-                        Text("The typical week of any job, measured against the same tide as yours.")
+                        Text(onPicked == nil
+                             ? "The typical week of any job, measured against the same tide as yours."
+                             : "Pick the closest match. Its typical week becomes your island; you can scan your own week later.")
                             .font(Theme.sans(14)).foregroundStyle(Theme.mist)
                     }
                     .padding(.horizontal, 24)
@@ -67,7 +73,7 @@ struct AtlasScreen: View {
             }
             .abyssBackground()
             .navigationDestination(for: Backend.Occupation.self) { occupation in
-                AtlasDetailView(occupation: occupation)
+                AtlasDetailView(occupation: occupation, onPicked: onPicked)
             }
             .toolbar(.hidden, for: .navigationBar)
         }
@@ -187,6 +193,7 @@ private struct OccupationRow: View {
 /// One occupation's island, its numbers, its tasks and (Pro) how it compares with yours.
 struct AtlasDetailView: View {
     let occupation: Backend.Occupation
+    var onPicked: (() -> Void)? = nil
 
     @EnvironmentObject private var store: ProfileStore
     @EnvironmentObject private var pro: ProEntitlement
@@ -197,6 +204,8 @@ struct AtlasDetailView: View {
     @State private var failure: String?
     @State private var detail: WorkTask?
     @State private var showPaywall = false
+    @State private var shareImage: Image?
+    @State private var confirmReplace = false
 
     var body: some View {
         let tide = store.tide
@@ -211,6 +220,16 @@ struct AtlasDetailView: View {
                     .foregroundStyle(Theme.bone)
                     .accessibilityLabel("Back")
                     Spacer()
+                    if let shareImage {
+                        ShareLink(item: shareImage, preview: SharePreview(occupation.title, image: shareImage)) {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 16, weight: .semibold))
+                                .frame(width: 44, height: 44)
+                                .overlay(Circle().strokeBorder(Theme.line, lineWidth: 1))
+                        }
+                        .foregroundStyle(Theme.bone)
+                        .accessibilityLabel("Share this island")
+                    }
                 }
                 .padding(.horizontal, 12)
 
@@ -229,8 +248,15 @@ struct AtlasDetailView: View {
                         .accessibilityLabel("\(occupation.title) as an island with the water at \(Int(water)) of 100.")
                     stats(tide: tide)
                         .padding(.horizontal, 24)
-                    compareCard(tide: tide)
-                        .padding(.horizontal, 24)
+                    if onPicked != nil {
+                        Button("Start from this week") { useAsMine() }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .padding(.horizontal, 24)
+                            .accessibilityIdentifier("use-week")
+                    } else {
+                        compareCard(tide: tide)
+                            .padding(.horizontal, 24)
+                    }
                     VStack(spacing: 2) {
                         Kicker("A typical week")
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -244,6 +270,13 @@ struct AtlasDetailView: View {
                         }
                     }
                     .padding(.horizontal, 12)
+                    if onPicked == nil {
+                        Button(store.profile == nil ? "Start from this week" : "Make this my island") {
+                            if store.profile != nil { confirmReplace = true } else { useAsMine() }
+                        }
+                        .buttonStyle(GhostButtonStyle())
+                        .padding(.horizontal, 24)
+                    }
                     Text("Built from O*NET task statements for this occupation and scored on the same scales as your scan. A typical week, not anyone's in particular.")
                         .font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
                         .padding(.horizontal, 24)
@@ -274,6 +307,18 @@ struct AtlasDetailView: View {
             TaskDetailSheet(task: task, tasks: tasks)
         }
         .sheet(isPresented: $showPaywall) { PaywallView() }
+        .confirmationDialog("Replace your island with a typical week for \(occupation.title)?",
+                            isPresented: $confirmReplace, titleVisibility: .visible) {
+            Button("Replace my island", role: .destructive) { useAsMine() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your current tasks, plan and logged weeks are cleared. You can rescan your own week any time.")
+        }
+    }
+
+    private func useAsMine() {
+        store.set(WorkProfile(role: occupation.title, socCode: occupation.socCode, tasks: tasks, scannedAt: .now))
+        if let onPicked { onPicked() } else { dismiss() }
     }
 
     private func load() async {
@@ -281,7 +326,10 @@ struct AtlasDetailView: View {
         do {
             let response = try await Backend.shared.atlas(soc: occupation.socCode)
             tasks = response.tasks
-            island = IslandModel(tasks: response.tasks)
+            let built = IslandModel(tasks: response.tasks)
+            island = built
+            shareImage = AtlasShareCard.render(title: occupation.title, island: built, tasks: response.tasks,
+                                               tide: store.tide, mine: store.profile)
         } catch let error as Backend.BackendError {
             switch error {
             case .rateLimited: failure = "You've opened a lot of new jobs today. Try this one tomorrow."

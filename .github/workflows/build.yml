@@ -110,6 +110,7 @@ jobs:
           shot 11-planner-pro 6 -seedState sample -screen planner -proOverride YES
           shot 12-atlas 5 -seedState sample -screen main -tab atlas
           shot 13-checkin 5 -seedState sample -seedCheckIns YES -screen checkin
+          shot 14-atlas-card 4 -seedState sample -screen atlascard
 
       - name: Publish screenshots to ci-screenshots branch
         if: success()

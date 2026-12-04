@@ -9,6 +9,7 @@ struct ScanView: View {
     @State private var week = ""
     @State private var scanning = false
     @State private var errorMessage: String?
+    @State private var showAtlas = false
     @FocusState private var focus: Field?
 
     enum Field { case role, week }
@@ -115,8 +116,14 @@ struct ScanView: View {
                 .disabled(!canScan || scanning)
                 .opacity(canScan ? 1 : 0.45)
                 .padding(.horizontal, 24)
-                .padding(.bottom, 12)
+                .padding(.bottom, 4)
                 .accessibilityIdentifier("measure")
+
+                Button("Or start from a typical week for your job") { showAtlas = true }
+                    .font(Theme.sans(14, weight: .medium))
+                    .foregroundStyle(Theme.tide)
+                    .frame(maxWidth: .infinity, minHeight: 40)
+                    .padding(.bottom, 8)
             }
             .abyssBackground()
 
@@ -125,6 +132,12 @@ struct ScanView: View {
             }
         }
         .animation(.easeInOut(duration: 0.3), value: scanning)
+        .sheet(isPresented: $showAtlas) {
+            AtlasScreen {
+                showAtlas = false
+                onDone()
+            }
+        }
     }
 
     private func field(_ focused: Bool) -> some View {

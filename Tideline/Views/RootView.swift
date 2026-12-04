@@ -8,7 +8,7 @@ struct RootView: View {
         case onboarding, scan, reveal, main
         #if DEBUG
         /// Screenshot-only screens shown on their own.
-        case paywall, planner, taskDetail, checkIn
+        case paywall, planner, taskDetail, checkIn, atlasCard
         #endif
     }
 
@@ -38,6 +38,10 @@ struct RootView: View {
                 PlannerView()
             case .checkIn:
                 CheckInView()
+            case .atlasCard:
+                let sample = store.sample
+                AtlasShareCard(title: "Software Developers", island: IslandModel(tasks: sample.tasks),
+                               tasks: sample.tasks, tide: store.tide, mine: sample.withHours([:]))
             case .taskDetail:
                 let sample = store.profile ?? store.sample
                 if let task = sample.tasks.max(by: { $0.hoursPerWeek < $1.hoursPerWeek }) {
@@ -78,6 +82,7 @@ struct RootView: View {
         case "planner": return .planner
         case "taskdetail": return .taskDetail
         case "checkin": return .checkIn
+        case "atlascard": return .atlasCard
         default: return nil
         }
     }
