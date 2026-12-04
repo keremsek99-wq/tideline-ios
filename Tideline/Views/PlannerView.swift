@@ -236,7 +236,9 @@ struct HourRow: View {
             stepButton("minus", enabled: hours > 0) { hours = max(0, hours - 1) }
                 .accessibilityLabel("One hour less on \(task.name)")
             Text(Format.hours(hours)).font(Theme.mono(13)).foregroundStyle(Theme.bone)
-                .frame(width: 48)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 58)
                 .contentTransition(.numericText())
             stepButton("plus", enabled: hours < 60) { hours = min(60, hours + 1) }
                 .accessibilityLabel("One hour more on \(task.name)")
