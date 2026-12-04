@@ -50,11 +50,11 @@ final class IslandModel {
             sites.append(Site(task: summit, cx: 0.5, cy: 0.45, sigma: sigma(summit)))
         }
         let rest = Array(ordered.dropFirst())
-        let step: Double = rest.isEmpty ? 0 : 2 * Double.pi / Double(rest.count)
+        let slotStep: Double = rest.isEmpty ? 0 : 2 * Double.pi / Double(rest.count)
         let start: Double = -Double.pi / 2 + 0.35
         var slots: [Double] = []
         for k in 0..<rest.count {
-            let angle: Double = start + Double(k) * step
+            let angle: Double = start + Double(k) * slotStep
             slots.append(angle)
         }
         slots.sort { (a: Double, b: Double) -> Bool in sin(a) < sin(b) } // back of the island first
