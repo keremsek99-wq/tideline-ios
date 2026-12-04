@@ -1,5 +1,5 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert";
-import { assembleTasks, cleanText, type OnetTask, snapLevel, snapUnitMinutes, tideFromRow, UNIT_MINUTES } from "./scan_logic.ts";
+import { assembleTasks, cacheKey, cleanText, type OnetTask, snapLevel, snapUnitMinutes, tideFromRow, UNIT_MINUTES } from "./scan_logic.ts";
 
 const tide = tideFromRow(null);
 const onet = new Map<number, OnetTask>([
@@ -64,4 +64,12 @@ Deno.test("off-scale model values snap to the fixed scales", () => {
   strictEqual(t.factors.unitMinutes, 90);
   strictEqual(t.factors.trust, 0.25);
   strictEqual(t.factors.ambiguity, 0.5);
+});
+
+Deno.test("cache key ignores case and spacing, not content", async () => {
+  const a = await cacheKey(["v1", "Product Marketing Manager", "Launch copy (6 h)"]);
+  strictEqual(a, await cacheKey(["v1", "product  marketing manager ", "launch copy (6 h)"]));
+  ok(a !== await cacheKey(["v1", "Product Marketing Manager", "Launch copy (7 h)"]));
+  ok(a !== await cacheKey(["v2", "Product Marketing Manager", "Launch copy (6 h)"]));
+  strictEqual(a.length, 64);
 });

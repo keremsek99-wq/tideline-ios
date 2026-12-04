@@ -35,6 +35,13 @@ export function snapUnitMinutes(minutes: number): number {
 
 export const snapLevel = (v: number): number => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4;
 
+/** Stable cache key: SHA-256 over the parts, each lowercased with whitespace collapsed. */
+export async function cacheKey(parts: string[]): Promise<string> {
+  const text = parts.map((p) => p.toLowerCase().replace(/\s+/g, " ").trim()).join("\n");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export interface OnetTask {
   task_id: number;
   soc_code: string;

@@ -6,7 +6,7 @@
 
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { horizonMonths, underwaterShare, waterLevel } from "../_shared/model.ts";
-import { assembleTasks, LEVELS, type LlmTask, type OnetTask, tideFromRow, UNIT_MINUTES } from "../_shared/scan_logic.ts";
+import { assembleTasks, cacheKey, LEVELS, type LlmTask, type OnetTask, tideFromRow, UNIT_MINUTES } from "../_shared/scan_logic.ts";
 
 const MODEL = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-haiku-5-5";
 const MAX_SCANS_PER_DAY = 5;
@@ -94,6 +94,10 @@ const TOOL = {
   },
 };
 
+// Same week in, same island out. The key covers the model and the prompt, so changing either starts a fresh cache.
+const CACHE_DAYS = 30;
+const PROMPT_ID = await cacheKey([MODEL, SYSTEM, JSON.stringify(TOOL)]);
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
 
@@ -176,12 +180,23 @@ Deno.serve(async (req) => {
   if (profileError) return json({ error: "profile_write_failed" }, 500);
   await db.from("scan_events").insert({ profile_id: userId });
 
+  const key = await cacheKey([PROMPT_ID, role, week]);
+  const fresh = new Date(Date.now() - CACHE_DAYS * 24 * 3600 * 1000).toISOString();
+  const { data: cached } = await db.from("scan_cache").select("tasks").eq("key", key).gte("created_at", fresh).maybeSingle();
+
   let llmTasks: LlmTask[];
-  try {
-    llmTasks = await callClaude(role, week, occupations ?? [], onet);
-  } catch (e) {
-    console.error(e);
-    return json({ error: "model_unavailable" }, 502);
+  if (Array.isArray(cached?.tasks)) {
+    llmTasks = cached.tasks as LlmTask[];
+  } else {
+    try {
+      llmTasks = await callClaude(role, week, occupations ?? [], onet);
+    } catch (e) {
+      console.error(e);
+      return json({ error: "model_unavailable" }, 502);
+    }
+    // Best effort: a failed cache write only costs a model call next time.
+    await db.from("scan_cache").upsert({ key, tasks: llmTasks, created_at: new Date().toISOString() });
+    await db.from("scan_cache").delete().lt("created_at", fresh);
   }
 
   const tide = await currentTide(db);

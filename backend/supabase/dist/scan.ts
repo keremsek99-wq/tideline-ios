@@ -149,6 +149,13 @@ export function snapUnitMinutes(minutes: number): number {
 
 export const snapLevel = (v: number): number => Math.round(Math.max(0, Math.min(1, v)) * 4) / 4;
 
+/** Stable cache key: SHA-256 over the parts, each lowercased with whitespace collapsed. */
+export async function cacheKey(parts: string[]): Promise<string> {
+  const text = parts.map((p) => p.toLowerCase().replace(/\s+/g, " ").trim()).join("\n");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
 export interface OnetTask {
   task_id: number;
   soc_code: string;
@@ -344,6 +351,10 @@ const TOOL = {
   },
 };
 
+// Same week in, same island out. The key covers the model and the prompt, so changing either starts a fresh cache.
+const CACHE_DAYS = 30;
+const PROMPT_ID = await cacheKey([MODEL, SYSTEM, JSON.stringify(TOOL)]);
+
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "content-type": "application/json" } });
 
@@ -426,12 +437,23 @@ Deno.serve(async (req) => {
   if (profileError) return json({ error: "profile_write_failed" }, 500);
   await db.from("scan_events").insert({ profile_id: userId });
 
+  const key = await cacheKey([PROMPT_ID, role, week]);
+  const fresh = new Date(Date.now() - CACHE_DAYS * 24 * 3600 * 1000).toISOString();
+  const { data: cached } = await db.from("scan_cache").select("tasks").eq("key", key).gte("created_at", fresh).maybeSingle();
+
   let llmTasks: LlmTask[];
-  try {
-    llmTasks = await callClaude(role, week, occupations ?? [], onet);
-  } catch (e) {
-    console.error(e);
-    return json({ error: "model_unavailable" }, 502);
+  if (Array.isArray(cached?.tasks)) {
+    llmTasks = cached.tasks as LlmTask[];
+  } else {
+    try {
+      llmTasks = await callClaude(role, week, occupations ?? [], onet);
+    } catch (e) {
+      console.error(e);
+      return json({ error: "model_unavailable" }, 502);
+    }
+    // Best effort: a failed cache write only costs a model call next time.
+    await db.from("scan_cache").upsert({ key, tasks: llmTasks, created_at: new Date().toISOString() });
+    await db.from("scan_cache").delete().lt("created_at", fresh);
   }
 
   const tide = await currentTide(db);

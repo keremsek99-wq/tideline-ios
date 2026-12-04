@@ -50,6 +50,19 @@ half the week's hours are underwater.
 same numbers. Change the model in Python, run `python pipeline/make_fixtures.py`, then make the
 other two pass.
 
+## Scan stability
+
+- The model scores each task on fixed scales: `unit_minutes` from a 17-step ladder (5 … 9600) and the
+  four premiums from five anchored levels (0, 0.25, 0.5, 0.75, 1), with reference tasks from roles
+  outside our eval set. Off-scale values are snapped (`scan_logic.ts`). `temperature` is not accepted
+  by the current model, so the scales do the stabilising.
+- Identical input returns identical scoring: `scan_cache` keys the model's tool output by
+  SHA-256(model, prompt, tool schema, role, week), case- and whitespace-insensitive, for 30 days.
+  Changing the prompt or model starts a fresh cache. Scoring is re-applied to the current tide on every hit.
+- Eval (2026-12-04, 3 runs each, before → after scales): accountant share 64% → 64% with most tasks now
+  identical run to run; nurse 21% → 21%; product marketing 30–45% → 45–57% (tasks near the waterline flip);
+  software engineer 93–100% underwater after.
+
 ## Calibration notes (open)
 
 - `reliability` and the premiums are judgement calls. Watch scan results across occupations before launch;
@@ -70,7 +83,8 @@ Project `above-water` (ref `svskntiqbuwqpywcelxu`, org Site Fabrikası, free pla
 - Anonymous sign-ins on. App uses the publishable key (`AppConfig.swift`).
 - `scan` and `tide` deployed from `backend/supabase/dist/` (single-file bundles,
   `python backend/scripts/bundle_functions.py`), legacy JWT verification off for both.
-- Missing: Edge Function secret `ANTHROPIC_API_KEY` (until then scan answers 502 `model_unavailable`).
+- `ANTHROPIC_API_KEY` set (Şirvanlı org key, expires 2027-01-03: renew before then or scan answers 502).
+- `scan_cache` table: `migrations/20261204000200_scan_cache.sql`.
 
 Later changes deploy through `.github/workflows/deploy-backend.yml` once the
 `SUPABASE_ACCESS_TOKEN` Actions secret exists. Optional secrets: `ANTHROPIC_MODEL`,
