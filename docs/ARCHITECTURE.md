@@ -102,7 +102,9 @@ curl -X POST "$SUPABASE_URL/functions/v1/tide" -H "x-tideline-admin: $TIDE_ADMIN
 
 - Bundle id `com.keremsekerci.abovewater`, App Store name "Above Water" (subtitle: "Your AI job forecast").
 - Subscription group *Above Water Pro*: `abovewater.pro.yearly` ($79.99, 1-week free trial), `abovewater.pro.monthly` ($12.99).
-- TestFlight: `.github/workflows/testflight.yml`, same secrets as Serum (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`).
+- TestFlight: `.github/workflows/testflight.yml` (manual), API key "Above Water CI" (Admin). Build 2 (commit 064c776) is the first submittable build.
+- Listing copy, review notes and privacy answers: `store/listing_en-US.md`. Free app, 174 countries (no China mainland), categories Business / Productivity, 4+.
+- Pro unlocks the Forecast tab only. The paywall lists only that; push alerts and what-if roles are Week 2 and must not be advertised until they ship.
 
 ## Week 2
 

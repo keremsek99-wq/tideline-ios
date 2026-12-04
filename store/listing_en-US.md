@@ -65,3 +65,21 @@ Primary: Business. Secondary: Productivity.
 
 ## Content rights
 Contains third-party content (O*NET 27.2, CC BY 4.0, attributed in app under You → How we measure).
+
+## App Review notes (version)
+Above Water shows which parts of a user's working week AI can already do. No account or sign-in is needed: the app uses an anonymous session.
+
+To test: tap "Find my waterline", then "Use an example", then "Measure my waterline". The week is analysed on our server (a Supabase Edge Function that calls Anthropic's Claude); the example returns in a few seconds. Then tap "Explore my island".
+
+Subscriptions: Above Water Pro unlocks the Forecast tab (scenario forecast to 2030). Open the Forecast tab and tap "Unlock the forecast", or You > "See Pro". Yearly $79.99 with a 1-week free trial; monthly $12.99. "Restore purchases" is under the You tab.
+
+Data sources: occupational task statements from the O*NET 27.2 Database (USDOL/ETA, CC BY 4.0), attributed under You > How we measure. The water level uses METR's published AI time-horizon measurements.
+
+Deleting data: You > "Delete my data".
+
+## Screenshots
+iPhone 6.3" (1206 x 2622), five frames from `scripts/compose_store_shots.py` over raw captures on the
+`store-screenshots` branch. Apple scales them to other iPhone sizes.
+
+## Availability
+174 countries and regions; China mainland excluded (AIGC declaration and security assessment required there).
