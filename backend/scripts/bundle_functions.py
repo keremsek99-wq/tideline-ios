@@ -47,7 +47,7 @@ def bundle(name: str) -> str:
 
 def main() -> None:
     DIST.mkdir(exist_ok=True)
-    for name in sys.argv[1:] or ["scan", "tide"]:
+    for name in sys.argv[1:] or ["scan", "tide", "atlas"]:
         out = DIST / f"{name}.ts"
         out.write_text(bundle(name))
         print(out, out.stat().st_size)

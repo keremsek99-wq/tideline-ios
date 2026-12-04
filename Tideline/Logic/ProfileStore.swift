@@ -6,6 +6,8 @@ final class ProfileStore: ObservableObject {
     @Published private(set) var profile: WorkProfile? = nil
     @Published private(set) var tide: TideConfig
     @Published private(set) var island: IslandModel? = nil
+    /// The user's planned week: hours per task id. Cleared when the island is rescanned.
+    @Published private(set) var plan: [String: Double]? = nil
 
     /// A sample island for onboarding and previews (bundled model/sample_profile.json).
     let sample: WorkProfile
@@ -33,9 +35,20 @@ final class ProfileStore: ObservableObject {
     var waterLevel: Double { TideModel.waterLevel(tide) }
 
     func set(_ newProfile: WorkProfile) {
+        if newProfile.tasks.map(\.id) != profile?.tasks.map(\.id) { clearPlan() }
         profile = newProfile
         island = IslandModel(tasks: newProfile.tasks)
         save()
+    }
+
+    func savePlan(_ hours: [String: Double]) {
+        plan = hours
+        if let data = try? JSONEncoder().encode(hours) { UserDefaults.standard.set(data, forKey: "plan") }
+    }
+
+    func clearPlan() {
+        plan = nil
+        UserDefaults.standard.removeObject(forKey: "plan")
     }
 
     func update(tide newTide: TideConfig) {
@@ -55,6 +68,7 @@ final class ProfileStore: ObservableObject {
         await Backend.shared.deleteRemoteData()
         profile = nil
         island = nil
+        clearPlan()
         try? FileManager.default.removeItem(at: fileURL)
     }
 
@@ -64,6 +78,10 @@ final class ProfileStore: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: "tide"),
            let saved = try? JSONDecoder().decode(TideConfig.self, from: data) {
             tide = saved
+        }
+        if let data = UserDefaults.standard.data(forKey: "plan"),
+           let saved = try? JSONDecoder().decode([String: Double].self, from: data) {
+            plan = saved
         }
         guard let data = try? Data(contentsOf: fileURL) else { return }
         let decoder = JSONDecoder()

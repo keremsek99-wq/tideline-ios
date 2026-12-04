@@ -3,7 +3,7 @@ import SwiftUI
 struct MainView: View {
     let onRescan: () -> Void
 
-    enum Tab: String { case island, forecast, you }
+    enum Tab: String { case island, atlas, forecast, you }
 
     @State private var tab: Tab = {
         #if DEBUG
@@ -17,6 +17,9 @@ struct MainView: View {
             IslandScreen()
                 .tabItem { Label("Island", systemImage: "mountain.2") }
                 .tag(Tab.island)
+            AtlasScreen()
+                .tabItem { Label("Atlas", systemImage: "map") }
+                .tag(Tab.atlas)
             ForecastScreen()
                 .tabItem { Label("Forecast", systemImage: "chart.line.uptrend.xyaxis") }
                 .tag(Tab.forecast)
@@ -31,7 +34,9 @@ struct MainView: View {
 
 struct IslandScreen: View {
     @EnvironmentObject private var store: ProfileStore
-    @State private var openTask: String?
+    @EnvironmentObject private var pro: ProEntitlement
+    @State private var detail: WorkTask?
+    @State private var showPlanner = false
     @State private var shareImage: Image?
 
     var body: some View {
@@ -71,16 +76,17 @@ struct IslandScreen: View {
 
                 VStack(spacing: 2) {
                     ForEach(tasks) { task in
-                        TaskRow(task: task, status: TideModel.status(of: task, in: tasks, tide: tide), tide: tide,
-                                isOpen: openTask == task.id) {
-                            withAnimation(.spring(response: 0.35, dampingFraction: 0.9)) {
-                                openTask = openTask == task.id ? nil : task.id
-                            }
+                        TaskRow(task: task, status: TideModel.status(of: task, in: tasks, tide: tide), tide: tide) {
+                            detail = task
                         }
                     }
                 }
                 .padding(.horizontal, 12)
                 .padding(.top, 14)
+
+                planCard(profile: profile, tide: tide)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 18)
 
                 Text("Water level from \(tide.source). Elevations are model estimates; see How we measure.")
                     .font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
@@ -89,6 +95,45 @@ struct IslandScreen: View {
         }
         .abyssBackground()
         .task(id: profile) { shareImage = ShareCard.render(profile: profile, island: store.island ?? store.sampleIsland, tide: tide) }
+        .sheet(item: $detail) { task in
+            TaskDetailSheet(task: task, tasks: profile.tasks)
+        }
+        .sheet(isPresented: $showPlanner) { PlannerView() }
+    }
+
+    private func planCard(profile: WorkProfile, tide: TideConfig) -> some View {
+        let now = TideModel.horizonMonths(profile.tasks, scenario: tide.trend, tide: tide)
+        let planned: Double? = store.plan.flatMap { hours in
+            TideModel.horizonMonths(profile.withHours(hours).tasks, scenario: tide.trend, tide: tide)
+        }
+        return Button { showPlanner = true } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "arrow.up.right").font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(Theme.signalSoft)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Theme.signal.opacity(0.12)))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(planned == nil ? "Plan your climb" : "Your plan")
+                        .font(Theme.sans(16, weight: .semibold)).foregroundStyle(Theme.bone)
+                    Text(planned == nil
+                         ? "Move hours to higher ground and see your horizon change."
+                         : "Horizon \(PlannerView.horizon(now)) now, \(PlannerView.horizon(planned)) on your plan.")
+                        .font(Theme.sans(13)).foregroundStyle(Theme.mist)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 4)
+                if !pro.isPro {
+                    Text("PRO").font(Theme.mono(10, weight: .medium)).foregroundStyle(Theme.abyss)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(Theme.signalSoft))
+                }
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.faint)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.trench))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
     }
 
     private func legend(tasks: [WorkTask], tide: TideConfig) -> some View {
@@ -122,8 +167,7 @@ struct TaskRow: View {
     let task: WorkTask
     let status: TaskStatus
     let tide: TideConfig
-    let isOpen: Bool
-    let toggle: () -> Void
+    let onTap: () -> Void
 
     private var statusLine: String {
         let start = Self.measuredDate(tide)
@@ -139,47 +183,32 @@ struct TaskRow: View {
 
     var body: some View {
         let color = Theme.color(for: status)
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: toggle) {
-                HStack(spacing: 12) {
-                    Circle()
-                        .strokeBorder(color, lineWidth: 1.5)
-                        .background(Circle().fill(status == .underwater ? Color.clear : color))
-                        .frame(width: 10, height: 10)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(task.name).font(Theme.sans(15, weight: .medium)).foregroundStyle(Theme.bone)
-                        Text(statusLine).font(Theme.mono(10.5)).foregroundStyle(Theme.muted)
-                    }
-                    Spacer(minLength: 8)
-                    VStack(alignment: .trailing, spacing: 5) {
-                        Text(Format.hours(task.hoursPerWeek)).font(Theme.mono(12)).foregroundStyle(Theme.bone.opacity(0.85))
-                        Capsule().fill(Theme.line).frame(width: 54, height: 3)
-                            .overlay(alignment: .leading) {
-                                Capsule().fill(color).frame(width: 54 * task.elevation / 100, height: 3)
-                            }
-                    }
+        Button(action: onTap) {
+            HStack(spacing: 12) {
+                Circle()
+                    .strokeBorder(color, lineWidth: 1.5)
+                    .background(Circle().fill(status == .underwater ? Color.clear : color))
+                    .frame(width: 10, height: 10)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(task.name).font(Theme.sans(15, weight: .medium)).foregroundStyle(Theme.bone)
+                    Text(statusLine).font(Theme.mono(10.5)).foregroundStyle(Theme.muted)
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint(isOpen ? "Hides the move for this task" : "Shows the move for this task")
-
-            if isOpen {
-                VStack(alignment: .leading, spacing: 6) {
-                    Kicker("\(task.move.kind.label) · elevation \(Int(task.elevation.rounded()))", color: color)
-                    Text(task.move.text).font(Theme.sans(14)).foregroundStyle(Theme.bone.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                VStack(alignment: .trailing, spacing: 5) {
+                    Text(Format.hours(task.hoursPerWeek)).font(Theme.mono(12)).foregroundStyle(Theme.bone.opacity(0.85))
+                    Capsule().fill(Theme.line).frame(width: 54, height: 3)
+                        .overlay(alignment: .leading) {
+                            Capsule().fill(color).frame(width: 54 * task.elevation / 100, height: 3)
+                        }
                 }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 12).fill(Theme.trench))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Theme.line, lineWidth: 1))
-                .padding(.leading, 34).padding(.trailing, 12).padding(.bottom, 8)
-                .transition(.opacity.combined(with: .move(edge: .top)))
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
             }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens why this task stands where it does and what would keep it dry")
     }
 
     static func measuredDate(_ tide: TideConfig) -> Date {

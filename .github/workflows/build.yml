@@ -105,6 +105,10 @@ jobs:
           shot 06-forecast-pro 6 -seedState sample -screen main -tab forecast -proOverride YES
           shot 07-you 5 -seedState sample -screen main -tab you
           shot 08-paywall 6 -seedState sample -screen paywall -paywallMock YES
+          shot 09-task-detail 5 -seedState sample -screen taskdetail
+          shot 10-planner-free 6 -seedState sample -screen planner
+          shot 11-planner-pro 6 -seedState sample -screen planner -proOverride YES
+          shot 12-atlas 5 -seedState sample -screen main -tab atlas
 
       - name: Publish screenshots to ci-screenshots branch
         if: success()

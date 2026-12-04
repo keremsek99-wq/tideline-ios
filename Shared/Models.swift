@@ -49,6 +49,8 @@ struct WorkTask: Codable, Identifiable, Hashable {
     var elevation: Double
     var factors: TaskFactors?
     var move: TaskMove
+    /// The closest O*NET task statement, when the scan matched one.
+    var onetTask: String?
 }
 
 struct WorkProfile: Codable, Hashable {
@@ -58,6 +60,17 @@ struct WorkProfile: Codable, Hashable {
     var scannedAt: Date?
 
     var totalHours: Double { tasks.reduce(0) { $0 + $1.hoursPerWeek } }
+
+    /// The same week with some tasks' hours changed (a plan). Unknown ids are ignored.
+    func withHours(_ hours: [String: Double]) -> WorkProfile {
+        var copy = self
+        copy.tasks = tasks.map { task in
+            var t = task
+            if let h = hours[task.id] { t.hoursPerWeek = h }
+            return t
+        }
+        return copy
+    }
 }
 
 struct Scenario: Codable, Hashable, Identifiable {

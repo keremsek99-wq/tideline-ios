@@ -7,8 +7,8 @@ struct RootView: View {
     enum Stage: Hashable {
         case onboarding, scan, reveal, main
         #if DEBUG
-        /// Screenshot-only: the paywall on its own (App Store review screenshot).
-        case paywall
+        /// Screenshot-only screens shown on their own.
+        case paywall, planner, taskDetail
         #endif
     }
 
@@ -34,6 +34,13 @@ struct RootView: View {
             #if DEBUG
             case .paywall:
                 PaywallView()
+            case .planner:
+                PlannerView()
+            case .taskDetail:
+                let sample = store.profile ?? store.sample
+                if let task = sample.tasks.max(by: { $0.hoursPerWeek < $1.hoursPerWeek }) {
+                    TaskDetailSheet(task: task, tasks: sample.tasks)
+                }
             #endif
             }
         }
@@ -66,6 +73,8 @@ struct RootView: View {
         case "reveal": return .reveal
         case "main": return .main
         case "paywall": return .paywall
+        case "planner": return .planner
+        case "taskdetail": return .taskDetail
         default: return nil
         }
     }

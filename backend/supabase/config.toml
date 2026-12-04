@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.tide]
 verify_jwt = false
+
+[functions.atlas]
+verify_jwt = false

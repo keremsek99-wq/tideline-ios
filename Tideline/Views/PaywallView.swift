@@ -31,11 +31,11 @@ struct PaywallView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 14) {
-                    // Only list what Pro unlocks today (App Review 3.1.2): the Forecast tab.
-                    feature("chart.line.uptrend.xyaxis", "Flood forecast to 2030", "Drift, Trend and FOOM scenarios for your week.")
-                    feature("list.number", "Which task floods next", "The order your tasks go under, and roughly when.")
-                    feature("play.circle", "Play the tide", "Scrub month by month and watch your island flood.")
-                    feature("water.waves", "Redrawn with every measurement", "Your forecast updates when frontier AI moves.")
+                    // Only list what Pro unlocks today (App Review 3.1.2).
+                    feature("chart.line.uptrend.xyaxis", "Flood forecast to 2030", "Drift, Trend and FOOM, month by month.")
+                    feature("arrow.up.right", "Plan your climb", "Shift your hours and watch your horizon move.")
+                    feature("list.number", "Every task, every scenario", "When each task floods under all three scenarios.")
+                    feature("map", "Compare any job with yours", "Put your island next to 900+ occupations.")
                 }
 
                 plans

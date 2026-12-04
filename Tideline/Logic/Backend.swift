@@ -37,6 +37,30 @@ actor Backend {
         var tasks: [WorkTask]
     }
 
+    /// An O*NET occupation, from search or the popular list.
+    struct Occupation: Decodable, Identifiable, Hashable {
+        var socCode: String
+        var title: String
+        var id: String { socCode }
+
+        enum CodingKeys: String, CodingKey {
+            case socCode = "soc_code"
+            case title
+        }
+
+        init(socCode: String, title: String) {
+            self.socCode = socCode
+            self.title = title
+        }
+    }
+
+    /// The typical week of an occupation, scored against the current tide.
+    struct AtlasResponse: Decodable {
+        var socCode: String
+        var title: String
+        var tasks: [WorkTask]
+    }
+
     private var session: Session?
     private let decoder: JSONDecoder = {
         let d = JSONDecoder()
@@ -51,6 +75,28 @@ actor Backend {
         let data = try await call(path: "/functions/v1/scan", method: "POST", body: body, authorized: true)
         do {
             return try decoder.decode(ScanResponse.self, from: data)
+        } catch {
+            throw BackendError.decoding
+        }
+    }
+
+    /// Occupations whose title is closest to `query` (trigram match on O*NET titles).
+    func searchOccupations(_ query: String) async throws -> [Occupation] {
+        let body = try JSONSerialization.data(withJSONObject: ["q": query, "k": 10] as [String: Any])
+        let data = try await call(path: "/rest/v1/rpc/match_occupations", method: "POST", body: body, authorized: false)
+        do {
+            return try JSONDecoder().decode([Occupation].self, from: data)
+        } catch {
+            throw BackendError.decoding
+        }
+    }
+
+    /// An occupation's typical week as an island. Built once per occupation on the server, then cached.
+    func atlas(soc: String) async throws -> AtlasResponse {
+        let body = try JSONSerialization.data(withJSONObject: ["soc": soc])
+        let data = try await call(path: "/functions/v1/atlas", method: "POST", body: body, authorized: true)
+        do {
+            return try decoder.decode(AtlasResponse.self, from: data)
         } catch {
             throw BackendError.decoding
         }

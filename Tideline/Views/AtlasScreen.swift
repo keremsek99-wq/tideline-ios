@@ -1,0 +1,315 @@
+import SwiftUI
+
+/// Every job is an island: browse O*NET occupations and see their typical week against the tide.
+struct AtlasScreen: View {
+    @State private var query = ""
+    @State private var results: [Backend.Occupation] = []
+    @State private var searching = false
+    @State private var searchError: String?
+
+    static let popular: [Backend.Occupation] = [
+        .init(socCode: "15-1252.00", title: "Software Developers"),
+        .init(socCode: "29-1141.00", title: "Registered Nurses"),
+        .init(socCode: "13-2011.00", title: "Accountants and Auditors"),
+        .init(socCode: "11-2021.00", title: "Marketing Managers"),
+        .init(socCode: "23-1011.00", title: "Lawyers"),
+        .init(socCode: "27-1024.00", title: "Graphic Designers"),
+        .init(socCode: "43-4051.00", title: "Customer Service Representatives"),
+        .init(socCode: "25-2031.00", title: "Secondary School Teachers"),
+        .init(socCode: "13-2051.00", title: "Financial and Investment Analysts"),
+        .init(socCode: "15-2051.00", title: "Data Scientists"),
+        .init(socCode: "47-2111.00", title: "Electricians"),
+        .init(socCode: "29-1215.00", title: "Family Medicine Physicians"),
+        .init(socCode: "11-1021.00", title: "General and Operations Managers"),
+        .init(socCode: "27-3043.00", title: "Writers and Authors"),
+        .init(socCode: "41-2031.00", title: "Retail Salespersons"),
+        .init(socCode: "11-1011.00", title: "Chief Executives"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Kicker("Atlas · 923 occupations")
+                        Text("Every job is an island").font(Theme.serif(32)).foregroundStyle(Theme.bone)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("The typical week of any job, measured against the same tide as yours.")
+                            .font(Theme.sans(14)).foregroundStyle(Theme.mist)
+                    }
+                    .padding(.horizontal, 24)
+
+                    searchField
+                        .padding(.horizontal, 24)
+
+                    let trimmed = query.trimmingCharacters(in: .whitespaces)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Kicker(trimmed.count >= 2 ? "Closest matches" : "Popular")
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 6)
+                        if let searchError, trimmed.count >= 2 {
+                            Text(searchError).font(Theme.sans(14)).foregroundStyle(Theme.shore).padding(12)
+                        }
+                        ForEach(trimmed.count >= 2 ? results : Self.popular) { occupation in
+                            NavigationLink(value: occupation) {
+                                OccupationRow(title: occupation.title, code: occupation.socCode)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                }
+                .padding(.top, 8)
+                .padding(.bottom, 24)
+            }
+            .abyssBackground()
+            .navigationDestination(for: Backend.Occupation.self) { occupation in
+                AtlasDetailView(occupation: occupation)
+            }
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .task(id: query) { await search() }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Theme.faint)
+            TextField("", text: $query, prompt: Text("Search a job title").foregroundColor(Theme.faint))
+                .font(Theme.sans(16)).foregroundStyle(Theme.bone)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
+                .submitLabel(.search)
+            if searching {
+                ProgressView().tint(Theme.tide)
+            } else if !query.isEmpty {
+                Button { query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.faint) }
+                    .accessibilityLabel("Clear search")
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(minHeight: 48)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Theme.trench))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.line, lineWidth: 1))
+    }
+
+    private func search() async {
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        guard trimmed.count >= 2 else {
+            results = []
+            searchError = nil
+            return
+        }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        guard !Task.isCancelled else { return }
+        searching = true
+        defer { searching = false }
+        do {
+            let found = try await Backend.shared.searchOccupations(trimmed)
+            guard !Task.isCancelled else { return }
+            results = found
+            searchError = found.isEmpty ? "No job titles match that yet." : nil
+        } catch {
+            guard !Task.isCancelled else { return }
+            searchError = "Search didn't go through. Check your connection."
+        }
+    }
+}
+
+private struct OccupationRow: View {
+    let title: String
+    let code: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "mountain.2").font(.system(size: 14)).foregroundStyle(Theme.tide)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Theme.tide.opacity(0.1)))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Theme.sans(15, weight: .medium)).foregroundStyle(Theme.bone)
+                    .multilineTextAlignment(.leading)
+                Text("O*NET \(code)").font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
+            }
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.faint)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .contentShape(Rectangle())
+    }
+}
+
+/// One occupation's island, its numbers, its tasks and (Pro) how it compares with yours.
+struct AtlasDetailView: View {
+    let occupation: Backend.Occupation
+
+    @EnvironmentObject private var store: ProfileStore
+    @EnvironmentObject private var pro: ProEntitlement
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var tasks: [WorkTask] = []
+    @State private var island: IslandModel?
+    @State private var failure: String?
+    @State private var detail: WorkTask?
+    @State private var showPaywall = false
+
+    var body: some View {
+        let tide = store.tide
+        let water = TideModel.waterLevel(tide)
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                HStack {
+                    Button { dismiss() } label: {
+                        Image(systemName: "chevron.left").font(.system(size: 15, weight: .semibold)).frame(width: 40, height: 40)
+                    }
+                    .foregroundStyle(Theme.bone)
+                    .accessibilityLabel("Back")
+                    Spacer()
+                }
+                .padding(.horizontal, 12)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Kicker("O*NET \(occupation.socCode)")
+                    Text(occupation.title).font(Theme.serif(32)).foregroundStyle(Theme.bone)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
+                .padding(.horizontal, 24)
+
+                if let island {
+                    TerrainView(island: island, level: water)
+                        .accessibilityLabel("\(occupation.title) as an island with the water at \(Int(water)) of 100.")
+                    stats(tide: tide)
+                        .padding(.horizontal, 24)
+                    compareCard(tide: tide)
+                        .padding(.horizontal, 24)
+                    VStack(spacing: 2) {
+                        Kicker("A typical week")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 6)
+                        let sorted = tasks.sorted { $0.elevation < $1.elevation }
+                        ForEach(sorted) { task in
+                            TaskRow(task: task, status: TideModel.status(of: task, in: tasks, tide: tide), tide: tide) {
+                                detail = task
+                            }
+                        }
+                    }
+                    .padding(.horizontal, 12)
+                    Text("Built from O*NET task statements for this occupation and scored on the same scales as your scan. A typical week, not anyone's in particular.")
+                        .font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
+                        .padding(.horizontal, 24)
+                } else if let failure {
+                    VStack(spacing: 12) {
+                        Text(failure).font(Theme.sans(15)).foregroundStyle(Theme.mist).multilineTextAlignment(.center)
+                        Button("Try again") { Task { await load() } }.buttonStyle(GhostButtonStyle())
+                    }
+                    .padding(24)
+                } else {
+                    VStack(spacing: 10) {
+                        TerrainView(island: store.sampleIsland, level: 0, loop: true, showLabels: false)
+                            .opacity(0.5)
+                        Text("Charting the island…").font(Theme.mono(12)).foregroundStyle(Theme.muted)
+                        Text("The first visit to a job builds its week from O*NET. It takes a few seconds.")
+                            .font(Theme.sans(13)).foregroundStyle(Theme.faint).multilineTextAlignment(.center)
+                            .padding(.horizontal, 32)
+                    }
+                }
+            }
+            .padding(.top, 4)
+            .padding(.bottom, 24)
+        }
+        .abyssBackground()
+        .toolbar(.hidden, for: .navigationBar)
+        .task { if island == nil { await load() } }
+        .sheet(item: $detail) { task in
+            TaskDetailSheet(task: task, tasks: tasks)
+        }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+    }
+
+    private func load() async {
+        failure = nil
+        do {
+            let response = try await Backend.shared.atlas(soc: occupation.socCode)
+            tasks = response.tasks
+            island = IslandModel(tasks: response.tasks)
+        } catch let error as Backend.BackendError {
+            switch error {
+            case .rateLimited: failure = "You've opened a lot of new jobs today. Try this one tomorrow."
+            default: failure = "This island didn't load. Check your connection and try again."
+            }
+        } catch {
+            failure = "This island didn't load. Check your connection and try again."
+        }
+    }
+
+    private func stats(tide: TideConfig) -> some View {
+        let water = TideModel.waterLevel(tide)
+        let share = TideModel.underwaterShare(tasks, level: water)
+        let horizon = TideModel.horizonMonths(tasks, scenario: tide.trend, tide: tide)
+        let high = tasks.filter {
+            let s = TideModel.status(of: $0, in: tasks, tide: tide)
+            return s == .highGround || s == .summit
+        }.reduce(0) { $0 + $1.hoursPerWeek }
+        return HStack(spacing: 10) {
+            StatTile(title: "Underwater", value: PlannerView.percent(share), color: share > 0.5 ? Theme.signalSoft : Theme.tide)
+            StatTile(title: "Horizon", value: PlannerView.horizon(horizon))
+            StatTile(title: "High ground", value: Format.hours(high))
+        }
+    }
+
+    @ViewBuilder
+    private func compareCard(tide: TideConfig) -> some View {
+        if let mine = store.profile {
+            let water = TideModel.waterLevel(tide)
+            let myShare = TideModel.underwaterShare(mine.tasks, level: water)
+            let theirShare = TideModel.underwaterShare(tasks, level: water)
+            let myHorizon = TideModel.horizonMonths(mine.tasks, scenario: tide.trend, tide: tide)
+            let theirHorizon = TideModel.horizonMonths(tasks, scenario: tide.trend, tide: tide)
+            VStack(alignment: .leading, spacing: 10) {
+                Kicker("You vs \(occupation.title)")
+                HStack(spacing: 0) {
+                    compareColumn("You", share: myShare, horizon: myHorizon, color: Theme.bone)
+                    Rectangle().fill(Theme.line).frame(width: 1, height: 44)
+                    compareColumn("This job", share: theirShare, horizon: theirHorizon, color: Theme.tide)
+                        .padding(.leading, 14)
+                }
+                Text(Self.verdict(myHorizon: myHorizon, theirHorizon: theirHorizon))
+                    .font(Theme.sans(13)).foregroundStyle(Theme.mist)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .card()
+            .blur(radius: pro.isPro ? 0 : 6)
+            .overlay {
+                if !pro.isPro {
+                    Button { showPaywall = true } label: {
+                        Label("Compare with your island · Pro", systemImage: "lock")
+                            .font(Theme.sans(14, weight: .semibold))
+                            .padding(.horizontal, 16).padding(.vertical, 10)
+                            .background(Capsule().fill(Theme.trench))
+                            .overlay(Capsule().strokeBorder(Theme.line, lineWidth: 1))
+                    }
+                    .foregroundStyle(Theme.bone)
+                }
+            }
+        }
+    }
+
+    private func compareColumn(_ title: String, share: Double, horizon: Double?, color: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(Theme.mono(10.5)).foregroundStyle(Theme.muted)
+            Text(PlannerView.percent(share)).font(Theme.serif(26)).foregroundStyle(color)
+            Text("horizon \(PlannerView.horizon(horizon))").font(Theme.mono(10.5)).foregroundStyle(Theme.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    static func verdict(myHorizon: Double?, theirHorizon: Double?) -> String {
+        let mine = myHorizon ?? 48, theirs = theirHorizon ?? 48
+        let diff = theirs - mine
+        if abs(diff) < 2 { return "About the same height as your week. Moving here wouldn't buy you much time." }
+        if diff > 0 { return "This job stays dry about \(Int(diff.rounded())) months longer than yours on the Trend." }
+        return "This job floods about \(Int((-diff).rounded())) months sooner than yours on the Trend."
+    }
+}

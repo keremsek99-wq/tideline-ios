@@ -47,3 +47,4 @@ jobs:
         run: |
           supabase functions deploy scan --project-ref "$PROJECT_REF" --no-verify-jwt
           supabase functions deploy tide --project-ref "$PROJECT_REF" --no-verify-jwt
+          supabase functions deploy atlas --project-ref "$PROJECT_REF" --no-verify-jwt
