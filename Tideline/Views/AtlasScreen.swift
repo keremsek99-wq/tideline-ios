@@ -5,7 +5,9 @@ struct AtlasScreen: View {
     /// Picking mode (onboarding): called after the user makes a job's typical week their island.
     var onPicked: (() -> Void)? = nil
 
+    @EnvironmentObject private var store: ProfileStore
     @State private var query = ""
+    @State private var nearby: [Backend.Occupation] = []
     @State private var results: [Backend.Occupation] = []
     @State private var searching = false
     @State private var searchError: String?
@@ -56,6 +58,9 @@ struct AtlasScreen: View {
                             Text(searchError).font(Theme.sans(14)).foregroundStyle(Theme.shore).padding(.horizontal, 24)
                         }
                     } else {
+                        if !nearby.isEmpty {
+                            section("Near your job", nearby)
+                        }
                         if jobs.count >= 6 {
                             section("Highest ground", Self.highest(jobs).map(\.occupation))
                             section("Most underwater", Self.lowest(jobs).map(\.occupation))
@@ -79,6 +84,7 @@ struct AtlasScreen: View {
         }
         .task(id: query) { await search() }
         .task { await loadRankings() }
+        .task(id: store.profile?.role) { await loadNearby() }
     }
 
     private func section(_ title: String, _ occupations: [Backend.Occupation]) -> some View {
@@ -95,6 +101,17 @@ struct AtlasScreen: View {
             }
         }
         .padding(.horizontal, 12)
+    }
+
+    /// Jobs whose O*NET titles and descriptions sit closest to the user's own role: where they could move.
+    private func loadNearby() async {
+        guard onPicked == nil, let role = store.profile?.role.trimmingCharacters(in: .whitespaces), role.count >= 2 else {
+            nearby = []
+            return
+        }
+        if let found = try? await Backend.shared.searchOccupations(role) {
+            nearby = Array(found.prefix(6))
+        }
     }
 
     private func loadRankings() async {
