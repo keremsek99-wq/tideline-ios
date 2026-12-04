@@ -1,0 +1,37 @@
+name: checks
+
+# Model parity (Python ↔ TypeScript), seed builder and edge-function type checks. Linux, cheap.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  model-and-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python model and seed tests
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest -q pipeline/tests
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Edge function tests and type check
+        working-directory: backend/supabase/functions
+        run: |
+          deno test --allow-read _shared/
+          deno check scan/index.ts tide/index.ts

@@ -1,0 +1,280 @@
+{
+  "pointsPerDoubling": 5.926743,
+  "tide": {
+    "h50Hours": 27.0,
+    "measuredAt": "2026-11-20",
+    "reliability": 0.25,
+    "source": "METR capability update, 2026-11-20",
+    "scenarios": [
+      {
+        "id": "drift",
+        "label": "Drift",
+        "doublingMonths": 7.0
+      },
+      {
+        "id": "trend",
+        "label": "Trend",
+        "doublingMonths": 3.6
+      },
+      {
+        "id": "foom",
+        "label": "FOOM",
+        "doublingMonths": 1.65
+      }
+    ]
+  },
+  "waterLevel": 51.34,
+  "elevations": [
+    {
+      "factors": {
+        "unitMinutes": 1,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.0,
+        "beta": null,
+        "automationTier": null
+      },
+      "elevation": 0.0
+    },
+    {
+      "factors": {
+        "unitMinutes": 60,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.0,
+        "beta": null,
+        "automationTier": null
+      },
+      "elevation": 35.01
+    },
+    {
+      "factors": {
+        "unitMinutes": 480,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.0,
+        "beta": 1.0,
+        "automationTier": "T4"
+      },
+      "elevation": 40.94
+    },
+    {
+      "factors": {
+        "unitMinutes": 30,
+        "physical": 1.0,
+        "trust": 1.0,
+        "accountability": 1.0,
+        "ambiguity": 1.0,
+        "beta": 0.0,
+        "automationTier": "T0"
+      },
+      "elevation": 100.0
+    },
+    {
+      "factors": {
+        "unitMinutes": 10000000,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.0,
+        "beta": null,
+        "automationTier": null
+      },
+      "elevation": 100.0
+    },
+    {
+      "factors": {
+        "unitMinutes": 90,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.2,
+        "beta": 1.0,
+        "automationTier": null
+      },
+      "elevation": 34.33
+    },
+    {
+      "factors": {
+        "unitMinutes": 120,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.0,
+        "beta": 1.0,
+        "automationTier": "T3"
+      },
+      "elevation": 32.05
+    },
+    {
+      "factors": {
+        "unitMinutes": 60,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.3,
+        "beta": 1.0,
+        "automationTier": null
+      },
+      "elevation": 31.75
+    },
+    {
+      "factors": {
+        "unitMinutes": 240,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.2,
+        "ambiguity": 0.4,
+        "beta": 0.5,
+        "automationTier": null
+      },
+      "elevation": 52.79
+    },
+    {
+      "factors": {
+        "unitMinutes": 900,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.6,
+        "ambiguity": 0.9,
+        "beta": 0.5,
+        "automationTier": null
+      },
+      "elevation": 73.28
+    },
+    {
+      "factors": {
+        "unitMinutes": 240,
+        "physical": 0.0,
+        "trust": 0.3,
+        "accountability": 1.0,
+        "ambiguity": 0.7,
+        "beta": 0.5,
+        "automationTier": null
+      },
+      "elevation": 70.27
+    },
+    {
+      "factors": {
+        "unitMinutes": 60,
+        "physical": 0.0,
+        "trust": 1.0,
+        "accountability": 0.2,
+        "ambiguity": 0.8,
+        "beta": 0.5,
+        "automationTier": null
+      },
+      "elevation": 62.27
+    },
+    {
+      "factors": {
+        "unitMinutes": 120,
+        "physical": 0.2,
+        "trust": 1.0,
+        "accountability": 0.8,
+        "ambiguity": 1.0,
+        "beta": 0.0,
+        "automationTier": null
+      },
+      "elevation": 97.24
+    }
+  ],
+  "levelAt": [
+    {
+      "months": 0,
+      "scenario": "drift",
+      "level": 51.34
+    },
+    {
+      "months": 6,
+      "scenario": "drift",
+      "level": 56.42
+    },
+    {
+      "months": 12,
+      "scenario": "drift",
+      "level": 61.5
+    },
+    {
+      "months": 24,
+      "scenario": "drift",
+      "level": 71.66
+    },
+    {
+      "months": 48,
+      "scenario": "drift",
+      "level": 91.98
+    },
+    {
+      "months": 0,
+      "scenario": "trend",
+      "level": 51.34
+    },
+    {
+      "months": 6,
+      "scenario": "trend",
+      "level": 61.22
+    },
+    {
+      "months": 12,
+      "scenario": "trend",
+      "level": 71.1
+    },
+    {
+      "months": 24,
+      "scenario": "trend",
+      "level": 90.85
+    },
+    {
+      "months": 48,
+      "scenario": "trend",
+      "level": 100.0
+    },
+    {
+      "months": 0,
+      "scenario": "foom",
+      "level": 51.34
+    },
+    {
+      "months": 6,
+      "scenario": "foom",
+      "level": 72.89
+    },
+    {
+      "months": 12,
+      "scenario": "foom",
+      "level": 94.44
+    },
+    {
+      "months": 24,
+      "scenario": "foom",
+      "level": 100.0
+    },
+    {
+      "months": 48,
+      "scenario": "foom",
+      "level": 100.0
+    }
+  ],
+  "sampleProfile": {
+    "underwaterShareNow": 0.375,
+    "horizonMonths": {
+      "drift": 12.91,
+      "trend": 6.64,
+      "foom": 3.04
+    },
+    "statuses": [
+      "underwater",
+      "underwater",
+      "underwater",
+      "shoreline",
+      "high_ground",
+      "high_ground",
+      "high_ground",
+      "summit"
+    ]
+  }
+}

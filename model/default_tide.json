@@ -1,0 +1,23 @@
+{
+  "h50Hours": 27.0,
+  "measuredAt": "2026-11-20",
+  "reliability": 0.25,
+  "source": "METR capability update, 2026-11-20",
+  "scenarios": [
+    {
+      "id": "drift",
+      "label": "Drift",
+      "doublingMonths": 7.0
+    },
+    {
+      "id": "trend",
+      "label": "Trend",
+      "doublingMonths": 3.6
+    },
+    {
+      "id": "foom",
+      "label": "FOOM",
+      "doublingMonths": 1.65
+    }
+  ]
+}

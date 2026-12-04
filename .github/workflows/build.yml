@@ -1,0 +1,136 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - "backend/**"
+      - "pipeline/**"
+  pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "*.md"
+      - "backend/**"
+      - "pipeline/**"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+jobs:
+  simulator-build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Pick simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          devices = json.load(sys.stdin)['devices']
+          for runtime in sorted(devices, reverse=True):
+              if 'iOS' not in runtime:
+                  continue
+              for d in devices[runtime]:
+                  if d['name'].startswith('iPhone 16'):
+                      print(d['udid'])
+                      sys.exit(0)
+          sys.exit('no iPhone 16 simulator found')
+          ")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Build and run unit tests
+        run: |
+          set -o pipefail
+          xcodebuild test \
+            -project Tideline.xcodeproj \
+            -scheme Tideline \
+            -destination "id=$UDID" \
+            -configuration Debug \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=YES \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_STYLE=Manual \
+            "CODE_SIGN_IDENTITY=-" \
+            DEVELOPMENT_TEAM= \
+            | tee build.log
+
+      - name: Summarize warnings and errors
+        if: always()
+        run: |
+          {
+            echo '### Build log summary'
+            echo '```'
+            grep -E "(warning|error):" build.log | sort -u | head -80 || true
+            grep -E "(Test Case .* (passed|failed)|\*\* TEST (SUCCEEDED|FAILED)|BUILD FAILED)" build.log || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Capture simulator screenshots
+        if: success()
+        run: |
+          set -euo pipefail
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Tideline.app
+          mkdir -p shots
+          shot() {
+            name=$1; wait=$2; shift 2
+            xcrun simctl launch "$UDID" com.keremsekerci.tideline "$@"
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "shots/$name.png"
+            xcrun simctl terminate "$UDID" com.keremsekerci.tideline || true
+            sleep 1
+          }
+          shot 01-onboarding 6 -seedState empty -screen onboarding
+          shot 02-scan 5 -seedState empty -screen scan
+          shot 03-reveal 7 -seedState sample -screen reveal
+          shot 04-island 6 -seedState sample -screen main -tab island
+          shot 05-forecast-locked 6 -seedState sample -screen main -tab forecast
+          shot 06-forecast-pro 6 -seedState sample -screen main -tab forecast -proOverride YES
+          shot 07-you 5 -seedState sample -screen main -tab you
+
+      - name: Publish screenshots to ci-screenshots branch
+        if: success()
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd shots
+          for f in *.png; do sips -Z 1400 "$f" >/dev/null; done
+          {
+            echo "# Screenshots"
+            echo
+            echo "Commit: $GITHUB_SHA"
+            echo
+            for f in *.png; do echo "<img src=\"$f\" width=\"240\">"; done
+          } > README.md
+          git init -q -b ci-screenshots
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -qm "ci: screenshots for $GITHUB_SHA"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screenshots
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log

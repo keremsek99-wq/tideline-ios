@@ -1,0 +1,41 @@
+# Tideline
+
+**The water is rising.** Tideline turns your week into an island and shows which tasks AI can
+already do on its own (underwater), which are next (shoreline) and where your high ground is.
+Every frontier release raises the tide; the app re-scores your island and tells you what to do this week.
+
+| Path | What |
+| --- | --- |
+| `Tideline/`, `Shared/` | SwiftUI app (iOS 17). XcodeGen: `xcodegen generate` |
+| `TidelineTests/` | Model parity and island tests |
+| `backend/supabase/` | Postgres schema + RLS, `scan` and `tide` edge functions (Deno) |
+| `pipeline/` | Scoring model reference (Python), O*NET seed builder, fixtures |
+| `model/` | Shared fixtures: test vectors, sample island, default tide |
+| `docs/ARCHITECTURE.md` | The model, setup, open calibration questions |
+
+## Run
+
+```
+xcodegen generate && open Tideline.xcodeproj
+```
+
+Without a backend (`AppConfig.supabaseURL` empty) the scan shows a sample island and says so.
+
+Debug launch arguments: `-seedState sample|empty`, `-screen onboarding|scan|reveal|main`,
+`-tab island|forecast|you`, `-proOverride YES`.
+
+## Tests
+
+```
+python -m pytest -q pipeline/tests
+cd backend/supabase/functions && deno test --allow-read _shared/ && deno check scan/index.ts tide/index.ts
+```
+
+iOS unit tests run in CI (`.github/workflows/build.yml`), which also pushes simulator
+screenshots to the `ci-screenshots` branch.
+
+## Data
+
+O*NET task statements and exposure labels: Eloundou, Manning, Mishkin, Rock (2023),
+"GPTs are GPTs", github.com/openai/GPTs-are-GPTs (MIT). Frontier time horizon: METR.
+Instrument Serif: SIL Open Font License (`Tideline/Resources/Fonts/OFL.txt`).

@@ -1,0 +1,158 @@
+{
+  "role": "Product Marketing Manager",
+  "socCode": "11-2021.00",
+  "tasks": [
+    {
+      "id": "sample-1",
+      "name": "Competitor intel",
+      "hoursPerWeek": 4,
+      "elevation": 34.33,
+      "factors": {
+        "unitMinutes": 90,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.2,
+        "beta": 1.0,
+        "automationTier": null
+      },
+      "move": {
+        "kind": "delegate",
+        "text": "A research agent runs the weekly teardown overnight. You spend 20 minutes on what it means."
+      }
+    },
+    {
+      "id": "sample-2",
+      "name": "Metrics report",
+      "hoursPerWeek": 5,
+      "elevation": 32.05,
+      "factors": {
+        "unitMinutes": 120,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.0,
+        "beta": 1.0,
+        "automationTier": "T3"
+      },
+      "move": {
+        "kind": "delegate",
+        "text": "Automate the pull and the narrative draft. Keep the one decision it should trigger."
+      }
+    },
+    {
+      "id": "sample-3",
+      "name": "Launch copy",
+      "hoursPerWeek": 6,
+      "elevation": 31.75,
+      "factors": {
+        "unitMinutes": 60,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.0,
+        "ambiguity": 0.3,
+        "beta": 1.0,
+        "automationTier": null
+      },
+      "move": {
+        "kind": "augment",
+        "text": "An agent drafts ten variants against your brief. You pick, cut and own the voice."
+      }
+    },
+    {
+      "id": "sample-4",
+      "name": "Sales decks",
+      "hoursPerWeek": 3,
+      "elevation": 52.79,
+      "factors": {
+        "unitMinutes": 240,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.2,
+        "ambiguity": 0.4,
+        "beta": 0.5,
+        "automationTier": null
+      },
+      "move": {
+        "kind": "prepare",
+        "text": "Template it now so an agent can own it soon. Free the hours before the water does."
+      }
+    },
+    {
+      "id": "sample-5",
+      "name": "Positioning",
+      "hoursPerWeek": 6,
+      "elevation": 73.28,
+      "factors": {
+        "unitMinutes": 900,
+        "physical": 0.0,
+        "trust": 0.0,
+        "accountability": 0.6,
+        "ambiguity": 0.9,
+        "beta": 0.5,
+        "automationTier": null
+      },
+      "move": {
+        "kind": "climb",
+        "text": "Own the narrative calls. Let AI bring the research; you bring the bet and the reasons."
+      }
+    },
+    {
+      "id": "sample-6",
+      "name": "Pricing calls",
+      "hoursPerWeek": 4,
+      "elevation": 70.27,
+      "factors": {
+        "unitMinutes": 240,
+        "physical": 0.0,
+        "trust": 0.3,
+        "accountability": 1.0,
+        "ambiguity": 0.7,
+        "beta": 0.5,
+        "automationTier": null
+      },
+      "move": {
+        "kind": "climb",
+        "text": "Accountability is altitude. Put your name on the recommendation, not just the analysis."
+      }
+    },
+    {
+      "id": "sample-7",
+      "name": "Customer interviews",
+      "hoursPerWeek": 5,
+      "elevation": 62.27,
+      "factors": {
+        "unitMinutes": 60,
+        "physical": 0.0,
+        "trust": 1.0,
+        "accountability": 0.2,
+        "ambiguity": 0.8,
+        "beta": 0.5,
+        "automationTier": null
+      },
+      "move": {
+        "kind": "climb",
+        "text": "Trust and presence stay scarce. Two more interviews a month moves hours uphill."
+      }
+    },
+    {
+      "id": "sample-8",
+      "name": "Exec alignment",
+      "hoursPerWeek": 7,
+      "elevation": 97.24,
+      "factors": {
+        "unitMinutes": 120,
+        "physical": 0.2,
+        "trust": 1.0,
+        "accountability": 0.8,
+        "ambiguity": 1.0,
+        "beta": 0.0,
+        "automationTier": null
+      },
+      "move": {
+        "kind": "hold",
+        "text": "Judgment under ambiguity between people. Protect this time; it is your summit."
+      }
+    }
+  ]
+}
