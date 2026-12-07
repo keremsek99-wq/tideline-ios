@@ -93,4 +93,36 @@ final class TideModelTests: XCTestCase {
         let codes = AtlasScreen.closest(to: "11-2021.00", in: group).map(\.socCode)
         XCTAssertEqual(codes, ["11-2022.00", "11-2011.00", "11-2032.00"])
     }
+
+    private func duelTask(_ id: String, _ name: String, minutes: Double, trust: Double = 0, accountability: Double = 0) -> WorkTask {
+        let f = TaskFactors(unitMinutes: minutes, physical: 0, trust: trust, accountability: accountability, ambiguity: 0,
+                            beta: nil, automationTier: nil)
+        return WorkTask(id: id, name: name, hoursPerWeek: 4, elevation: TideModel.elevation(f), factors: f,
+                        move: TaskMove(kind: .hold, text: ""))
+    }
+
+    func testDuelPairsDifferentWeeksFarApart() {
+        let pool = [
+            DuelCard(id: "a", source: "Writers", task: duelTask("a", "Drafts", minutes: 30), mine: false),
+            DuelCard(id: "b", source: "Writers", task: duelTask("b", "Edits", minutes: 960), mine: false),
+            DuelCard(id: "c", source: "Lawyers", task: duelTask("c", "Filings", minutes: 31), mine: false),
+            DuelCard(id: "d", source: "Lawyers", task: duelTask("d", "Negotiation", minutes: 90, trust: 1, accountability: 1), mine: false),
+        ]
+        var rng = SystemRandomNumberGenerator()
+        for _ in 0..<50 {
+            guard let round = Duel.round(from: pool, using: &rng) else { return XCTFail("no round") }
+            XCTAssertNotEqual(round.left.source, round.right.source)
+            XCTAssertGreaterThanOrEqual(abs(round.left.task.elevation - round.right.task.elevation), Duel.minimumGap)
+            XCTAssertGreaterThanOrEqual(round.drier.task.elevation, round.wetter.task.elevation)
+        }
+    }
+
+    func testDuelReasonNamesTheBiggestDifference() {
+        let report = duelTask("r", "Metrics Report", minutes: 90)
+        let longer = duelTask("s", "Pricing Study", minutes: 1920)
+        XCTAssertTrue(Duel.reason(drier: longer, wetter: report).hasPrefix("One unit of Pricing Study is about 4 days"))
+        let signed = duelTask("t", "Budget Sign-off", minutes: 90, accountability: 1)
+        XCTAssertEqual(Duel.reason(drier: signed, wetter: report),
+                       "Budget Sign-off: someone formally signs off and carries the risk.")
+    }
 }

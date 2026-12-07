@@ -8,6 +8,7 @@ struct AtlasScreen: View {
     @EnvironmentObject private var store: ProfileStore
     @State private var query = ""
     @State private var nearby: [Backend.Occupation] = []
+    @State private var showDuel = false
     @State private var results: [Backend.Occupation] = []
     @State private var searching = false
     @State private var searchError: String?
@@ -58,6 +59,9 @@ struct AtlasScreen: View {
                             Text(searchError).font(Theme.sans(14)).foregroundStyle(Theme.shore).padding(.horizontal, 24)
                         }
                     } else {
+                        if onPicked == nil && jobs.count >= 4 {
+                            duelCard.padding(.horizontal, 24)
+                        }
                         if !nearby.isEmpty {
                             section("Your job and its neighbours", nearby)
                         }
@@ -84,6 +88,7 @@ struct AtlasScreen: View {
         }
         .task(id: query) { await search() }
         .task { await loadRankings() }
+        .fullScreenCover(isPresented: $showDuel) { DuelView().environmentObject(store) }
         .task(id: store.profile?.role) { await loadNearby() }
     }
 
@@ -144,6 +149,30 @@ struct AtlasScreen: View {
 
     static func lowest(_ jobs: [Backend.AtlasJob]) -> [Backend.AtlasJob] {
         Array(jobs.sorted { ($0.underwaterShare, -($0.horizonMonths ?? 999)) > ($1.underwaterShare, -($1.horizonMonths ?? 999)) }.prefix(5))
+    }
+
+    private var duelCard: some View {
+        Button { showDuel = true } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "rectangle.on.rectangle.angled")
+                    .font(.system(size: 18, weight: .medium)).foregroundStyle(Theme.tide)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(Theme.tide.opacity(0.12)))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Tide duel").font(Theme.sans(16, weight: .semibold)).foregroundStyle(Theme.bone)
+                    Text("Two tasks, one tide. Which stays dry longer?")
+                        .font(Theme.sans(13)).foregroundStyle(Theme.mist)
+                }
+                Spacer(minLength: 4)
+                let best = UserDefaults.standard.integer(forKey: "duelBest")
+                Text(best > 0 ? "Best \(best)" : "Play").font(Theme.mono(12, weight: .medium)).foregroundStyle(Theme.tide)
+            }
+            .padding(14)
+            .background(RoundedRectangle(cornerRadius: 16).fill(Theme.trench))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("duel")
     }
 
     private var searchField: some View {

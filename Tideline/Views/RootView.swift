@@ -8,7 +8,7 @@ struct RootView: View {
         case onboarding, scan, reveal, main
         #if DEBUG
         /// Screenshot-only screens shown on their own.
-        case paywall, planner, taskDetail, checkIn, atlasCard, editWeek, atlasDetail
+        case paywall, planner, taskDetail, checkIn, atlasCard, editWeek, atlasDetail, duel
         #endif
     }
 
@@ -46,6 +46,8 @@ struct RootView: View {
                 NavigationStack {
                     AtlasDetailView(occupation: Backend.Occupation(socCode: soc, title: "Family Medicine Physicians"))
                 }
+            case .duel:
+                DuelView()
             case .atlasCard:
                 let sample = store.sample
                 AtlasShareCard(title: "Software Developers", island: IslandModel(tasks: sample.tasks),
@@ -92,6 +94,7 @@ struct RootView: View {
         case "checkin": return .checkIn
         case "atlascard": return .atlasCard
         case "atlasdetail": return .atlasDetail
+        case "duel": return .duel
         case "editweek": return .editWeek
         default: return nil
         }

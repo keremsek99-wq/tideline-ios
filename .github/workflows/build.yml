@@ -113,6 +113,8 @@ jobs:
           shot 14-atlas-card 4 -seedState sample -screen atlascard
           shot 15-edit-week 5 -seedState sample -screen editweek
           shot 16-atlas-physicians 30 -seedState sample -screen atlasdetail -atlasSoc 29-1215.00
+          shot 17-duel 15 -seedState sample -screen duel
+          shot 18-duel-reveal 15 -seedState sample -screen duel -duelReveal YES
 
       - name: Publish screenshots to ci-screenshots branch
         if: success()
