@@ -1,5 +1,7 @@
 import { deepStrictEqual, ok, strictEqual } from "node:assert";
-import { assembleTasks, cacheKey, cleanText, type OnetTask, snapLevel, snapUnitMinutes, tideFromRow, UNIT_MINUTES } from "./scan_logic.ts";
+import {
+  assembleTasks, cacheKey, cleanText, type OnetTask, snapLevel, snapUnitMinutes, tideFromRow, UNIT_MINUTES, usablePairs, usableWeek,
+} from "./scan_logic.ts";
 
 const tide = tideFromRow(null);
 const onet = new Map<number, OnetTask>([
@@ -72,4 +74,16 @@ Deno.test("cache key ignores case and spacing, not content", async () => {
   ok(a !== await cacheKey(["v1", "Product Marketing Manager", "Launch copy (7 h)"]));
   ok(a !== await cacheKey(["v2", "Product Marketing Manager", "Launch copy (6 h)"]));
   strictEqual(a.length, 64);
+});
+
+Deno.test("an atlas week needs 5+ tasks with hours and 30 to 50 hours", () => {
+  const week = (hours: number[]) => hours.map((h, i) => ({ name: `T${i}`, hours_per_week: h }));
+  // The broken Family Medicine Physicians island: two tasks, 16 hours, one at 0 h.
+  strictEqual(usableWeek(week([16, 0])).problem, "1 tasks with hours");
+  const teachers = usableWeek(week([22, 6, 5, 3, 2, 3, 1, 0]));
+  strictEqual(teachers.problem, null);
+  strictEqual(teachers.tasks.length, 7);
+  strictEqual(usableWeek(week([20, 20, 10, 10, 5])).problem, "65 hours in total");
+  ok(usablePairs([[50, 8], [60, 8], [70, 8], [80, 8], [90, 8]]));
+  ok(!usablePairs([[89.8, 16], [79.5, 0]]));
 });

@@ -202,6 +202,23 @@ export const cleanText = (v: unknown, max: number): string =>
     .trim()
     .slice(0, max);
 
+/** A typical week fit for the Atlas: tasks under half an hour dropped, then 5+ tasks and 30 to 50 hours.
+ *  `problem` says what was wrong, for a retry prompt and the logs. */
+export function usableWeek(tasks: LlmTask[]): { tasks: LlmTask[]; problem: string | null } {
+  const kept = tasks.filter((t) => num(t.hours_per_week, 0, 80, 0) >= 0.5);
+  const hours = kept.reduce((s, t) => s + num(t.hours_per_week, 0, 80, 0), 0);
+  if (kept.length < 5) return { tasks: kept, problem: `${kept.length} tasks with hours` };
+  if (hours < 30 || hours > 50) return { tasks: kept, problem: `${Math.round(hours)} hours in total` };
+  return { tasks: kept, problem: null };
+}
+
+/** The same check on stored [elevation, hours] pairs, so a bad island never reaches the rankings. */
+export function usablePairs(pairs: Array<[number, number]>): boolean {
+  const kept = pairs.filter(([, h]) => h >= 0.5);
+  const hours = kept.reduce((s, [, h]) => s + h, 0);
+  return kept.length >= 5 && hours >= 30 && hours <= 50;
+}
+
 export function assembleTasks(llmTasks: LlmTask[], onetById: Map<number, OnetTask>, tide: TideConfig): ScoredTask[] {
   const seen = new Set<string>();
   const drafts = [] as Array<Omit<ScoredTask, "status" | "move"> & { exposed: string; safe: string }>;
@@ -403,7 +420,7 @@ async function rankings(db: SupabaseClient) {
   const { data } = await db.from("occupation_islands").select("soc_code, pairs, occupations(title)")
     .eq("prompt_id", PROMPT_ID).not("pairs", "is", null).limit(1000);
   type Row = { soc_code: string; pairs: [number, number][]; occupations: { title: string } | { title: string }[] | null };
-  const jobs = ((data ?? []) as Row[]).filter((r) => Array.isArray(r.pairs) && r.pairs.length > 0).map((r) => {
+  const jobs = ((data ?? []) as Row[]).filter((r) => Array.isArray(r.pairs) && usablePairs(r.pairs)).map((r) => {
     const occ = Array.isArray(r.occupations) ? r.occupations[0] : r.occupations;
     return {
       socCode: r.soc_code,
@@ -455,9 +472,11 @@ Deno.serve(async (req) => {
   const { data: cached } = await db.from("occupation_islands").select("tasks")
     .eq("soc_code", soc).eq("prompt_id", PROMPT_ID).maybeSingle();
 
+  // A cached week that fails the check (an early build had 2 tasks and 16 h) is rebuilt.
+  const reuse = Array.isArray(cached?.tasks) ? usableWeek(cached.tasks as LlmTask[]) : null;
   let llmTasks: LlmTask[];
-  if (Array.isArray(cached?.tasks)) {
-    llmTasks = cached.tasks as LlmTask[];
+  if (reuse && !reuse.problem) {
+    llmTasks = reuse.tasks;
   } else {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const { count } = await db.from("atlas_events").select("id", { count: "exact", head: true })
@@ -469,7 +488,14 @@ Deno.serve(async (req) => {
 O*NET task statements:
 ${onet.map((t) => `${t.task_id}: ${t.task}`).join("\n")}`;
     try {
-      llmTasks = await reportWeek(SYSTEM, content);
+      let week = usableWeek(await reportWeek(SYSTEM, content));
+      if (week.problem) {
+        console.warn(`atlas ${soc}: retrying, first answer had ${week.problem}`);
+        week = usableWeek(await reportWeek(SYSTEM,
+          `${content}\n\nA previous answer had ${week.problem}. Report 5 to 8 tasks that together fill about 40 hours.`));
+      }
+      if (week.problem) throw new Error(`atlas ${soc}: unusable week, ${week.problem}`);
+      llmTasks = week.tasks;
     } catch (e) {
       console.error(e);
       return json({ error: "model_unavailable" }, 502);

@@ -88,6 +88,23 @@ export const cleanText = (v: unknown, max: number): string =>
     .trim()
     .slice(0, max);
 
+/** A typical week fit for the Atlas: tasks under half an hour dropped, then 5+ tasks and 30 to 50 hours.
+ *  `problem` says what was wrong, for a retry prompt and the logs. */
+export function usableWeek(tasks: LlmTask[]): { tasks: LlmTask[]; problem: string | null } {
+  const kept = tasks.filter((t) => num(t.hours_per_week, 0, 80, 0) >= 0.5);
+  const hours = kept.reduce((s, t) => s + num(t.hours_per_week, 0, 80, 0), 0);
+  if (kept.length < 5) return { tasks: kept, problem: `${kept.length} tasks with hours` };
+  if (hours < 30 || hours > 50) return { tasks: kept, problem: `${Math.round(hours)} hours in total` };
+  return { tasks: kept, problem: null };
+}
+
+/** The same check on stored [elevation, hours] pairs, so a bad island never reaches the rankings. */
+export function usablePairs(pairs: Array<[number, number]>): boolean {
+  const kept = pairs.filter(([, h]) => h >= 0.5);
+  const hours = kept.reduce((s, [, h]) => s + h, 0);
+  return kept.length >= 5 && hours >= 30 && hours <= 50;
+}
+
 export function assembleTasks(llmTasks: LlmTask[], onetById: Map<number, OnetTask>, tide: TideConfig): ScoredTask[] {
   const seen = new Set<string>();
   const drafts = [] as Array<Omit<ScoredTask, "status" | "move"> & { exposed: string; safe: string }>;

@@ -7,7 +7,9 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { MODEL, reportWeek, SCALES, TASK_FIELDS, TOOL } from "../_shared/claude.ts";
 import { horizonMonths, underwaterShare, waterLevel } from "../_shared/model.ts";
-import { assembleTasks, cacheKey, type LlmTask, type OnetTask, tideFromRow } from "../_shared/scan_logic.ts";
+import {
+  assembleTasks, cacheKey, type LlmTask, type OnetTask, tideFromRow, usablePairs, usableWeek,
+} from "../_shared/scan_logic.ts";
 
 // Building a new occupation costs a model call; cached ones are free. This caps new builds per user.
 const MAX_NEW_PER_DAY = 20;
@@ -39,7 +41,7 @@ async function rankings(db: SupabaseClient) {
   const { data } = await db.from("occupation_islands").select("soc_code, pairs, occupations(title)")
     .eq("prompt_id", PROMPT_ID).not("pairs", "is", null).limit(1000);
   type Row = { soc_code: string; pairs: [number, number][]; occupations: { title: string } | { title: string }[] | null };
-  const jobs = ((data ?? []) as Row[]).filter((r) => Array.isArray(r.pairs) && r.pairs.length > 0).map((r) => {
+  const jobs = ((data ?? []) as Row[]).filter((r) => Array.isArray(r.pairs) && usablePairs(r.pairs)).map((r) => {
     const occ = Array.isArray(r.occupations) ? r.occupations[0] : r.occupations;
     return {
       socCode: r.soc_code,
@@ -91,9 +93,11 @@ Deno.serve(async (req) => {
   const { data: cached } = await db.from("occupation_islands").select("tasks")
     .eq("soc_code", soc).eq("prompt_id", PROMPT_ID).maybeSingle();
 
+  // A cached week that fails the check (an early build had 2 tasks and 16 h) is rebuilt.
+  const reuse = Array.isArray(cached?.tasks) ? usableWeek(cached.tasks as LlmTask[]) : null;
   let llmTasks: LlmTask[];
-  if (Array.isArray(cached?.tasks)) {
-    llmTasks = cached.tasks as LlmTask[];
+  if (reuse && !reuse.problem) {
+    llmTasks = reuse.tasks;
   } else {
     const since = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
     const { count } = await db.from("atlas_events").select("id", { count: "exact", head: true })
@@ -105,7 +109,14 @@ Deno.serve(async (req) => {
 O*NET task statements:
 ${onet.map((t) => `${t.task_id}: ${t.task}`).join("\n")}`;
     try {
-      llmTasks = await reportWeek(SYSTEM, content);
+      let week = usableWeek(await reportWeek(SYSTEM, content));
+      if (week.problem) {
+        console.warn(`atlas ${soc}: retrying, first answer had ${week.problem}`);
+        week = usableWeek(await reportWeek(SYSTEM,
+          `${content}\n\nA previous answer had ${week.problem}. Report 5 to 8 tasks that together fill about 40 hours.`));
+      }
+      if (week.problem) throw new Error(`atlas ${soc}: unusable week, ${week.problem}`);
+      llmTasks = week.tasks;
     } catch (e) {
       console.error(e);
       return json({ error: "model_unavailable" }, 502);
