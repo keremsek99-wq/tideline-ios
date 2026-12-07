@@ -72,6 +72,15 @@ same prompt scales as the scan, stores the model's task list in `occupation_isla
 and prompt version, public read) and re-scores it against the current tide on every call. New builds are
 capped at 20 per user per day (`atlas_events`). The app's popular list is pre-built after each prompt change.
 
+A week is only used if, after dropping tasks under half an hour, it has 5+ tasks and 30 to 50 hours
+(`usableWeek`). The model gets one retry with the problem named; a cached week that fails is rebuilt, and the
+rankings skip islands whose pairs fail the same check (`usablePairs`).
+
+"Underwater now" is a threshold count, so two similar jobs can read 0% and 38% when their lowest tasks sit a
+few points either side of the waterline (Marketing Managers' lowest task is 3 points above it: about two months
+on Trend). Read it with the horizon, which is the less jumpy number. Don't tune the reference tasks to move a
+particular job.
+
 ## Calibration notes (open)
 
 - `reliability` and the premiums are judgement calls. Watch scan results across occupations before launch;

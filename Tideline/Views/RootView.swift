@@ -8,7 +8,7 @@ struct RootView: View {
         case onboarding, scan, reveal, main
         #if DEBUG
         /// Screenshot-only screens shown on their own.
-        case paywall, planner, taskDetail, checkIn, atlasCard, editWeek
+        case paywall, planner, taskDetail, checkIn, atlasCard, editWeek, atlasDetail
         #endif
     }
 
@@ -40,6 +40,12 @@ struct RootView: View {
                 CheckInView()
             case .editWeek:
                 EditWeekView()
+            case .atlasDetail:
+                // CI: opens one occupation straight away (and builds it on the live backend if needed).
+                let soc = UserDefaults.standard.string(forKey: "atlasSoc") ?? "29-1215.00"
+                NavigationStack {
+                    AtlasDetailView(occupation: Backend.Occupation(socCode: soc, title: "Family Medicine Physicians"))
+                }
             case .atlasCard:
                 let sample = store.sample
                 AtlasShareCard(title: "Software Developers", island: IslandModel(tasks: sample.tasks),
@@ -85,6 +91,7 @@ struct RootView: View {
         case "taskdetail": return .taskDetail
         case "checkin": return .checkIn
         case "atlascard": return .atlasCard
+        case "atlasdetail": return .atlasDetail
         case "editweek": return .editWeek
         default: return nil
         }
