@@ -22,6 +22,8 @@ struct DuelView: View {
     // Daily
     @State private var dailyRounds: [DuelRound] = []
     @State private var dailyResults: [Bool] = []
+    @State private var remind = DuelReminder.isOn
+    @State private var reminderNote: String?
     private let day = Duel.dayNumber()
     private let record = DailyDuelRecord()
 
@@ -217,6 +219,32 @@ struct DuelView: View {
                 .accessibilityIdentifier("duel-share")
                 Button("Keep playing: endless duel") { mode = .endless }
                     .buttonStyle(GhostButtonStyle())
+                VStack(alignment: .leading, spacing: 6) {
+                    Toggle(isOn: $remind) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Remind me each morning").font(Theme.sans(15, weight: .medium)).foregroundStyle(Theme.bone)
+                            Text("A local reminder at 9:00 when the new duel is up.")
+                                .font(Theme.sans(12)).foregroundStyle(Theme.muted)
+                        }
+                    }
+                    .tint(Theme.tide)
+                    if let reminderNote {
+                        Text(reminderNote).font(Theme.sans(12)).foregroundStyle(Theme.shore)
+                    }
+                }
+                .card()
+                .onChange(of: remind) { _, on in
+                    Task {
+                        if on {
+                            if !(await DuelReminder.enable()) {
+                                remind = false
+                                reminderNote = "Notifications are off for Above Water. Turn them on in Settings."
+                            }
+                        } else {
+                            DuelReminder.disable()
+                        }
+                    }
+                }
                 Text("Today's five rounds are the same for everyone. A new set comes at midnight.")
                     .font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
             }

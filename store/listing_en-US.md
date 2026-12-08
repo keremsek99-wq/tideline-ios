@@ -28,6 +28,7 @@ WHAT YOU SEE
 • A move for every task: what to hand to AI, what to prepare for, where to climb.
 • The Atlas: 900+ occupations as islands. Look up any job's typical week against the same tide, see the jobs nearest yours, and the highest and lowest ground charted so far.
 • A weekly check-in: log where your hours actually went and watch your own waterline move.
+• Tide duel: five new rounds every day, the same for everyone. Two tasks, one tide: which stays dry longer? Share your score, keep your run going.
 • Share cards for your island and for any job in the Atlas, with your percentage beside it. Never your task list.
 
 ABOVE WATER PRO
