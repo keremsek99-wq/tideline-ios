@@ -125,4 +125,41 @@ final class TideModelTests: XCTestCase {
         XCTAssertEqual(Duel.reason(drier: signed, wetter: report),
                        "Budget Sign-off: someone formally signs off and carries the risk.")
     }
+
+    func testDailyDuelIsTheSameForEveryoneThatDay() {
+        var pool: [DuelCard] = []
+        for (j, job) in ["Writers", "Lawyers", "Nurses", "Electricians"].enumerated() {
+            for (i, minutes) in [15.0, 60, 240, 960].enumerated() {
+                let task = duelTask("\(j)-\(i)", "\(job) \(i)", minutes: minutes, trust: Double(j) * 0.25)
+                pool.append(DuelCard(id: "\(job)|\(task.id)", source: job, task: task, mine: false))
+            }
+        }
+        let a = Duel.daily(from: pool, day: 9)
+        let b = Duel.daily(from: pool.reversed(), day: 9)
+        XCTAssertEqual(a.count, Duel.dailyRounds)
+        XCTAssertEqual(a.map(\.id), b.map(\.id))
+        XCTAssertNotEqual(a.map(\.id), Duel.daily(from: pool, day: 10).map(\.id))
+        let ids = a.flatMap { [$0.left.id, $0.right.id] }
+        XCTAssertEqual(Set(ids).count, ids.count)
+    }
+
+    func testDailyDuelRecordKeepsTheDayRun() {
+        let defaults = UserDefaults(suiteName: "duel-test-\(UUID().uuidString)")!
+        let record = DailyDuelRecord(defaults: defaults)
+        for day in [8, 9] {
+            for i in 0..<Duel.dailyRounds { record.record(i != 2, day: day) }
+        }
+        record.record(true, day: 9)
+        XCTAssertEqual(record.results(day: 9), [true, true, false, true, true])
+        XCTAssertEqual(record.run(today: 9), 2)
+        XCTAssertEqual(record.run(today: 10), 2)
+        XCTAssertEqual(record.run(today: 11), 0)
+        XCTAssertEqual(Duel.shareText(day: 9, results: record.results(day: 9)).components(separatedBy: "\n")[1], "🟦🟦🟥🟦🟦 4/5")
+    }
+
+    func testHorizonUnderAMonthIsNotNow() {
+        XCTAssertEqual(PlannerView.horizon(0), "now")
+        XCTAssertEqual(PlannerView.horizon(0.4), "< 1 mo")
+        XCTAssertEqual(PlannerView.horizon(3.6), "4 mo")
+    }
 }

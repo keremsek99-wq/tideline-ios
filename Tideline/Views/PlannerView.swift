@@ -182,7 +182,8 @@ struct PlannerView: View {
     static func horizon(_ months: Double?) -> String {
         guard let months else { return "—" }
         if months >= 48 { return "48+ mo" }
-        if months < 1 { return "now" }
+        if months <= 0 { return "now" }
+        if months < 1 { return "< 1 mo" }
         return "\(Int(months.rounded())) mo"
     }
 }

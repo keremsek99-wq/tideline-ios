@@ -83,3 +83,81 @@ enum Duel {
         return cards
     }
 }
+
+/// SplitMix64. The same day gives the same rounds on every phone.
+struct SeededGenerator: RandomNumberGenerator {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+/// The daily duel: five rounds from the popular Atlas jobs, the same for everyone that day, played once.
+extension Duel {
+    static let dailyRounds = 5
+
+    /// Day 1 is 1 Dec 2026, in the user's own calendar.
+    static func dayNumber(_ date: Date = .now, calendar: Calendar = .current) -> Int {
+        let first = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1))!
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: first),
+                                           to: calendar.startOfDay(for: date)).day ?? 0
+        return days + 1
+    }
+
+    static func daily(from pool: [DuelCard], day: Int) -> [DuelRound] {
+        var rng = SeededGenerator(seed: UInt64(max(day, 1)) &* 0x2545_F491_4F6C_DD1D)
+        let ordered = pool.sorted { $0.id < $1.id }
+        var used = Set<String>()
+        var rounds: [DuelRound] = []
+        for _ in 0..<(dailyRounds * 4) where rounds.count < dailyRounds {
+            guard let r = round(from: ordered, avoiding: used, using: &rng) else { break }
+            guard !used.contains(r.left.id), !used.contains(r.right.id) else { continue }
+            used.formUnion([r.left.id, r.right.id])
+            rounds.append(r)
+        }
+        return rounds
+    }
+
+    static func shareText(day: Int, results: [Bool]) -> String {
+        let grid = results.map { $0 ? "🟦" : "🟥" }.joined()
+        return "Above Water · Tide duel #\(day)\n\(grid) \(results.filter { $0 }.count)/\(results.count)\n" +
+            "Which task stays dry longer? Above Water on the App Store"
+    }
+}
+
+/// Today's answers and the run of days played, in UserDefaults.
+struct DailyDuelRecord {
+    private let defaults: UserDefaults
+    init(defaults: UserDefaults = .standard) { self.defaults = defaults }
+
+    func results(day: Int) -> [Bool] {
+        defaults.integer(forKey: "dailyDay") == day ? (defaults.array(forKey: "dailyResults") as? [Bool] ?? []) : []
+    }
+
+    func record(_ correct: Bool, day: Int) {
+        var results = results(day: day)
+        guard results.count < Duel.dailyRounds else { return }
+        results.append(correct)
+        defaults.set(day, forKey: "dailyDay")
+        defaults.set(results, forKey: "dailyResults")
+        if results.count == Duel.dailyRounds {
+            let last = defaults.integer(forKey: "dailyLastCompleted")
+            let run = last == day - 1 ? defaults.integer(forKey: "dailyRun") + 1 : 1
+            defaults.set(run, forKey: "dailyRun")
+            defaults.set(day, forKey: "dailyLastCompleted")
+        }
+    }
+
+    /// Days in a row with a finished daily duel, counting today or yesterday.
+    func run(today: Int) -> Int {
+        let last = defaults.integer(forKey: "dailyLastCompleted")
+        return last >= today - 1 ? defaults.integer(forKey: "dailyRun") : 0
+    }
+
+    func done(day: Int) -> Bool { results(day: day).count >= Duel.dailyRounds }
+}

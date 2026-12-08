@@ -47,7 +47,7 @@ struct RootView: View {
                     AtlasDetailView(occupation: Backend.Occupation(socCode: soc, title: "Family Medicine Physicians"))
                 }
             case .duel:
-                DuelView()
+                DuelView(mode: UserDefaults.standard.bool(forKey: "duelEndless") ? .endless : .daily)
             case .atlasCard:
                 let sample = store.sample
                 AtlasShareCard(title: "Software Developers", island: IslandModel(tasks: sample.tasks),

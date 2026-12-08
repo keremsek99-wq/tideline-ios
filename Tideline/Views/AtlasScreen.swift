@@ -9,6 +9,7 @@ struct AtlasScreen: View {
     @State private var query = ""
     @State private var nearby: [Backend.Occupation] = []
     @State private var showDuel = false
+    @State private var duelMode: DuelView.Mode = .daily
     @State private var results: [Backend.Occupation] = []
     @State private var searching = false
     @State private var searchError: String?
@@ -88,7 +89,7 @@ struct AtlasScreen: View {
         }
         .task(id: query) { await search() }
         .task { await loadRankings() }
-        .fullScreenCover(isPresented: $showDuel) { DuelView().environmentObject(store) }
+        .fullScreenCover(isPresented: $showDuel) { DuelView(mode: duelMode).environmentObject(store) }
         .task(id: store.profile?.role) { await loadNearby() }
     }
 
@@ -152,20 +153,30 @@ struct AtlasScreen: View {
     }
 
     private var duelCard: some View {
-        Button { showDuel = true } label: {
+        let day = Duel.dayNumber()
+        let record = DailyDuelRecord()
+        let today = record.results(day: day)
+        let done = today.count >= Duel.dailyRounds
+        let run = record.run(today: day)
+        return Button {
+            duelMode = done ? .endless : .daily
+            showDuel = true
+        } label: {
             HStack(spacing: 14) {
                 Image(systemName: "rectangle.on.rectangle.angled")
                     .font(.system(size: 18, weight: .medium)).foregroundStyle(Theme.tide)
                     .frame(width: 40, height: 40)
                     .background(Circle().fill(Theme.tide.opacity(0.12)))
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Tide duel").font(Theme.sans(16, weight: .semibold)).foregroundStyle(Theme.bone)
-                    Text("Two tasks, one tide. Which stays dry longer?")
+                    Text("Tide duel #\(day)").font(Theme.sans(16, weight: .semibold)).foregroundStyle(Theme.bone)
+                    Text(done ? "Done today: \(today.filter { $0 }.count)/\(Duel.dailyRounds). Tap for endless rounds."
+                              : "Two tasks, one tide. Which stays dry longer? Five rounds, same for everyone.")
                         .font(Theme.sans(13)).foregroundStyle(Theme.mist)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
-                let best = UserDefaults.standard.integer(forKey: "duelBest")
-                Text(best > 0 ? "Best \(best)" : "Play").font(Theme.mono(12, weight: .medium)).foregroundStyle(Theme.tide)
+                Text(run > 0 ? "\(run) day\(run == 1 ? "" : "s")" : "Play")
+                    .font(Theme.mono(12, weight: .medium)).foregroundStyle(Theme.tide)
             }
             .padding(14)
             .background(RoundedRectangle(cornerRadius: 16).fill(Theme.trench))
