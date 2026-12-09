@@ -1,0 +1,38 @@
+# Submits an App Store version for review through the App Store Connect API.
+# Triggered by pushing to the `submit-review` branch (or by hand). Only push there after the owner says to submit.
+name: submit-review
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Marketing version
+        required: true
+        default: "1.2"
+      build:
+        description: Build number
+        required: true
+        default: "9"
+  push:
+    branches: [submit-review]
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Submit for review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          VERSION: ${{ github.event.inputs.version || '1.2' }}
+          BUILD: ${{ github.event.inputs.build || '9' }}
+        run: |
+          set -euo pipefail
+          python3 -m pip install --quiet pyjwt cryptography requests
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$ASC_KEY_P8" | sed 's/\\n/\n/g' > "$RUNNER_TEMP/keys/key.p8"
+          chmod 600 "$RUNNER_TEMP/keys/key.p8"
+          ASC_KEY_PATH="$RUNNER_TEMP/keys/key.p8" python3 .github/scripts/submit_review.py
