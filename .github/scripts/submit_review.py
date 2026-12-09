@@ -13,13 +13,12 @@ APP_ID = os.environ.get("APP_ID", "6842891956")
 VERSION = os.environ["VERSION"]
 BUILD = os.environ["BUILD"]
 
-WHATS_NEW = """Tide duel: five new rounds every day, the same for everyone. Two tasks, one tide: which stays dry longer? See when each one floods and why, share your score, and keep your run of days going.
-
-Endless duel for when five isn't enough, with tasks from your own week mixed in.
+WHATS_NEW = """Tide duel, every day: five new rounds each morning, the same for everyone. Two tasks, one tide: which stays dry longer? Share your score and keep your run of days going.
 
 An optional 9:00 reminder when the new duel is up.
 
-Horizons under a month now read "< 1 mo"."""
+Horizons shorter than a month now say so instead of reading "now"."""
+assert not any(c in WHATS_NEW for c in "<>"), "App Store Connect treats < and > as markup"
 
 BUSY = {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_DEVELOPER_RELEASE", "PENDING_APPLE_RELEASE",
         "PROCESSING_FOR_APP_STORE", "WAITING_FOR_EXPORT_COMPLIANCE", "ACCEPTED"}
