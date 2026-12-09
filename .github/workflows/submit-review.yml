@@ -8,11 +8,11 @@ on:
       version:
         description: Marketing version
         required: true
-        default: "1.2"
+        default: "1.3"
       build:
         description: Build number
         required: true
-        default: "9"
+        default: "10"
   push:
     branches: [submit-review]
 
@@ -27,8 +27,8 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-          VERSION: ${{ github.event.inputs.version || '1.2' }}
-          BUILD: ${{ github.event.inputs.build || '9' }}
+          VERSION: ${{ github.event.inputs.version || '1.3' }}
+          BUILD: ${{ github.event.inputs.build || '10' }}
         run: |
           set -euo pipefail
           python3 -m pip install --quiet pyjwt cryptography requests
