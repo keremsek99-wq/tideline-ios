@@ -265,6 +265,7 @@ struct DuelView: View {
     private func choose(_ c: DuelCard, round: DuelRound) {
         withAnimation(.easeOut(duration: 0.25)) { picked = c }
         let right = c.id == round.drier.id
+        Logbook().duel(right: right)
         switch mode {
         case .daily:
             record.record(right, day: day)

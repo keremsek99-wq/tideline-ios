@@ -117,6 +117,7 @@ jobs:
           shot 18-duel-reveal 15 -seedState sample -screen duel -duelReveal YES
           shot 19-duel-done 15 -seedState sample -screen duel -duelDone YES
           shot 20-duel-endless 15 -seedState sample -screen duel -duelEndless YES -duelReveal YES
+          shot 21-logbook 5 -seedState sample -seedCheckIns YES -screen logbook
 
       - name: Publish screenshots to ci-screenshots branch
         if: success()

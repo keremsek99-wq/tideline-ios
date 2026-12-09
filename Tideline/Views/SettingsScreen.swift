@@ -9,6 +9,7 @@ struct SettingsScreen: View {
     @State private var confirmDelete = false
     @State private var showPaywall = false
     @State private var manageSubscription = false
+    @State private var showLogbook = false
 
     var body: some View {
         let tide = store.tide
@@ -20,6 +21,21 @@ struct SettingsScreen: View {
                 }
                 .padding(.vertical, 4)
                 Button("Rescan my week", action: onRescan)
+            }
+
+            Section {
+                let milestones = LogbookView.milestones(log: Logbook(), store: store)
+                Button { showLogbook = true } label: {
+                    HStack {
+                        Label("Logbook", systemImage: "book.closed")
+                        Spacer()
+                        Text("\(milestones.filter(\.done).count) of \(milestones.count)")
+                            .font(Theme.mono(12, weight: .medium)).foregroundStyle(Theme.tide)
+                    }
+                }
+                .accessibilityIdentifier("logbook")
+            } footer: {
+                Text("Milestones and every island you've opened in the Atlas.")
             }
 
             Section("Above Water Pro") {
@@ -53,6 +69,7 @@ struct SettingsScreen: View {
         .scrollContentBackground(.hidden)
         .abyssBackground()
         .foregroundStyle(Theme.bone)
+        .sheet(isPresented: $showLogbook) { LogbookView().environmentObject(store) }
         .sheet(isPresented: $showPaywall) { PaywallView() }
         .manageSubscriptionsSheet(isPresented: $manageSubscription)
         .confirmationDialog("Delete your island and scan data?", isPresented: $confirmDelete, titleVisibility: .visible) {

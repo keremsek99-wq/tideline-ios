@@ -8,7 +8,7 @@ struct RootView: View {
         case onboarding, scan, reveal, main
         #if DEBUG
         /// Screenshot-only screens shown on their own.
-        case paywall, planner, taskDetail, checkIn, atlasCard, editWeek, atlasDetail, duel
+        case paywall, planner, taskDetail, checkIn, atlasCard, editWeek, atlasDetail, duel, logbook
         #endif
     }
 
@@ -46,6 +46,9 @@ struct RootView: View {
                 NavigationStack {
                     AtlasDetailView(occupation: Backend.Occupation(socCode: soc, title: "Family Medicine Physicians"))
                 }
+            case .logbook:
+                let _ = Self.seedLogbook()
+                LogbookView()
             case .duel:
                 DuelView(mode: UserDefaults.standard.bool(forKey: "duelEndless") ? .endless : .daily)
             case .atlasCard:
@@ -95,9 +98,19 @@ struct RootView: View {
         case "atlascard": return .atlasCard
         case "atlasdetail": return .atlasDetail
         case "duel": return .duel
+        case "logbook": return .logbook
         case "editweek": return .editWeek
         default: return nil
         }
+    }
+
+    /// CI: a few opened islands and duel rounds so the Logbook has something to show.
+    private static func seedLogbook() {
+        let log = Logbook()
+        log.visit(soc: "15-1252.00", title: "Software Developers", underwater: 0.91)
+        log.visit(soc: "47-2111.00", title: "Electricians", underwater: 0.13)
+        log.visit(soc: "11-2021.00", title: "Marketing Managers", underwater: 0.0)
+        for i in 0..<12 { log.duel(right: i % 4 != 0) }
     }
     #endif
 }

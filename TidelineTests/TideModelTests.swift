@@ -162,4 +162,24 @@ final class TideModelTests: XCTestCase {
         XCTAssertEqual(PlannerView.horizon(0.4), "< 1 mo")
         XCTAssertEqual(PlannerView.horizon(3.6), "4 mo")
     }
+
+    func testLogbookMilestones() {
+        let defaults = UserDefaults(suiteName: "logbook-test-\(UUID().uuidString)")!
+        let log = Logbook(defaults: defaults)
+        log.visit(soc: "15-1252.00", title: "Software Developers", underwater: 0.91)
+        log.visit(soc: "47-2111.00", title: "Electricians", underwater: 0.13)
+        log.visit(soc: "15-1252.00", title: "Software Developers", underwater: 0.88)
+        for i in 0..<4 { log.duel(right: i != 1) }
+        XCTAssertEqual(log.islands.map(\.soc), ["15-1252.00", "47-2111.00"])
+        XCTAssertEqual(log.duelPlayed, 4)
+        XCTAssertEqual(log.duelRight, 3)
+        let m = Dictionary(uniqueKeysWithValues: log.milestones(hasIsland: true, checkIns: 4, bestStreak: 3, bestDayRun: 0)
+            .map { ($0.id, $0) })
+        XCTAssertTrue(m["landfall"]!.done)
+        XCTAssertTrue(m["deep-water"]!.done)
+        XCTAssertFalse(m["high-ground"]!.done)
+        XCTAssertEqual(m["cartographer"]!.current, 2)
+        XCTAssertTrue(m["logkeeper"]!.done)
+        XCTAssertEqual(m["unbroken"]!.progress, 0.3, accuracy: 1e-9)
+    }
 }

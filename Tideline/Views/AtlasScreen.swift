@@ -230,7 +230,7 @@ struct AtlasScreen: View {
     }
 }
 
-private struct OccupationRow: View {
+struct OccupationRow: View {
     let title: String
     let code: String
     var job: Backend.AtlasJob? = nil
@@ -404,6 +404,8 @@ struct AtlasDetailView: View {
             island = built
             shareImage = AtlasShareCard.render(title: occupation.title, island: built, tasks: response.tasks,
                                                tide: store.tide, mine: store.profile)
+            Logbook().visit(soc: occupation.socCode, title: occupation.title,
+                            underwater: TideModel.underwaterShare(response.tasks, level: TideModel.waterLevel(store.tide)))
         } catch let error as Backend.BackendError {
             switch error {
             case .rateLimited: failure = "You've opened a lot of new jobs today. Try this one tomorrow."

@@ -150,6 +150,7 @@ struct DailyDuelRecord {
             let run = last == day - 1 ? defaults.integer(forKey: "dailyRun") + 1 : 1
             defaults.set(run, forKey: "dailyRun")
             defaults.set(day, forKey: "dailyLastCompleted")
+            defaults.set(max(run, defaults.integer(forKey: "dailyBestRun")), forKey: "dailyBestRun")
         }
     }
 
@@ -160,4 +161,7 @@ struct DailyDuelRecord {
     }
 
     func done(day: Int) -> Bool { results(day: day).count >= Duel.dailyRounds }
+
+    /// The longest run of finished days so far.
+    var bestRun: Int { defaults.integer(forKey: "dailyBestRun") }
 }
