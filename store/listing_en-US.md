@@ -12,6 +12,9 @@ AI can now finish day-long work on its own, and that span keeps doubling. Scan y
 ## Keywords (100)
 automation,career,future,work,layoff,skills,upskill,replace,AGI,exposure,robots,METR,planner,risk
 
+## What's New (4000) — version 1.3
+Logbook: nine milestones across the app, from your first landfall to seven days of tide duels, and every island you've opened in the Atlas, kept on your phone. Find it under You.
+
 ## Description (4000) — version 1.1 (1.0 shipped with the shorter list)
 Every few months, AI can finish longer stretches of work on its own. Above Water turns your working week into an island and shows where the water is today: which of your tasks AI can already do end to end, which sit on the shoreline, and where your high ground is.
 

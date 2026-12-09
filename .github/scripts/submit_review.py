@@ -13,11 +13,15 @@ APP_ID = os.environ.get("APP_ID", "6842891956")
 VERSION = os.environ["VERSION"]
 BUILD = os.environ["BUILD"]
 
-WHATS_NEW = """Tide duel, every day: five new rounds each morning, the same for everyone. Two tasks, one tide: which stays dry longer? Share your score and keep your run of days going.
+def section(name):
+    text = open("store/listing_en-US.md", encoding="utf-8").read()
+    m = re.search(rf"^## {re.escape(name)} \(4000\).*?\n(.*?)(?=^## )", text, re.S | re.M)
+    return m.group(1).strip() if m else ""
 
-An optional 9:00 reminder when the new duel is up.
 
-Horizons shorter than a month now say so instead of reading "now"."""
+# Release notes live in store/listing_en-US.md under "## What's New (4000)"; update them with each version.
+WHATS_NEW = section("What's New")
+assert 20 < len(WHATS_NEW) <= 4000, "add the release notes to store/listing_en-US.md"
 assert not any(c in WHATS_NEW for c in "<>"), "App Store Connect treats < and > as markup"
 
 BUSY = {"WAITING_FOR_REVIEW", "IN_REVIEW", "PENDING_DEVELOPER_RELEASE", "PENDING_APPLE_RELEASE",
@@ -51,9 +55,7 @@ def state(v):
 
 
 def description():
-    text = open("store/listing_en-US.md", encoding="utf-8").read()
-    m = re.search(r"^## Description \(4000\).*?\n(.*?)(?=^## )", text, re.S | re.M)
-    body = m.group(1).strip() if m else ""
+    body = section("Description")
     assert 200 < len(body) <= 4000, f"description length {len(body)}"
     return body
 
@@ -118,7 +120,7 @@ def main():
     locs = api("GET", f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")["data"]
     for loc in locs:
         attrs = {"whatsNew": WHATS_NEW}
-        if loc["attributes"]["locale"] == "en-US":
+        if loc["attributes"]["locale"].startswith("en"):
             attrs["description"] = description()
         api("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", json={"data": {
             "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}})
