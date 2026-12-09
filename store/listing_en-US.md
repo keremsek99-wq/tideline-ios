@@ -12,8 +12,14 @@ AI can now finish day-long work on its own, and that span keeps doubling. Scan y
 ## Keywords (100)
 automation,career,future,work,layoff,skills,upskill,replace,AGI,exposure,robots,METR,planner,risk
 
-## What's New (4000) — version 1.3
-Logbook: nine milestones across the app, from your first landfall to seven days of tide duels, and every island you've opened in the Atlas, kept on your phone. Find it under You.
+## What's New (4000) — version 1.3 (1.2 was withdrawn before release, so these notes cover both)
+Tide duel, every day: five new rounds each morning, the same for everyone. Two tasks, one tide: which stays dry longer? Share your score and keep your run of days going.
+
+Logbook: nine milestones across the app and every island you've opened in the Atlas, kept on your phone. Find it under You.
+
+An optional 9:00 reminder when the new duel is up.
+
+Horizons shorter than a month now say so instead of reading "now".
 
 ## Description (4000) — version 1.1 (1.0 shipped with the shorter list)
 Every few months, AI can finish longer stretches of work on its own. Above Water turns your working week into an island and shows where the water is today: which of your tasks AI can already do end to end, which sit on the shoreline, and where your high ground is.

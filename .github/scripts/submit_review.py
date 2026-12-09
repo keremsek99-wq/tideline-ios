@@ -3,7 +3,10 @@
 Runs from .github/workflows/submit-review.yml through the App Store Connect API, so it needs no browser.
 It stops without changing anything when another version is still in review or waiting for release.
 
-Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, APP_ID, VERSION, BUILD
+With REPLACE=1 a version still waiting for (or in) review is pulled back, renamed to VERSION and resubmitted
+with the new build, so one review covers both. A version Apple has already approved is never touched.
+
+Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, APP_ID, VERSION, BUILD, REPLACE
 """
 import os, re, sys, time
 import jwt, requests
@@ -12,6 +15,8 @@ BASE = "https://api.appstoreconnect.apple.com"
 APP_ID = os.environ.get("APP_ID", "6842891956")
 VERSION = os.environ["VERSION"]
 BUILD = os.environ["BUILD"]
+REPLACE = os.environ.get("REPLACE") == "1"
+CANCELLABLE = {"WAITING_FOR_REVIEW", "IN_REVIEW"}
 
 def section(name):
     text = open("store/listing_en-US.md", encoding="utf-8").read()
@@ -60,7 +65,45 @@ def description():
     return body
 
 
+def wait_for_build():
+    """The build must be processed before anything is withdrawn."""
+    for attempt in range(40):
+        found = api("GET", "/v1/builds", params={"filter[app]": APP_ID, "filter[version]": BUILD,
+                                                  "filter[preReleaseVersion.version]": VERSION, "limit": 5})["data"]
+        if found and found[0]["attributes"].get("processingState") == "VALID":
+            return found[0]
+        state_now = found[0]["attributes"].get("processingState") if found else "not uploaded"
+        print(f"build {BUILD} of {VERSION}: {state_now}, waiting")
+        time.sleep(30)
+    print(f"Build {BUILD} of {VERSION} did not finish processing.")
+    sys.exit(1)
+
+
+def cancel_review(version):
+    subs = api("GET", "/v1/reviewSubmissions", params={
+        "filter[app]": APP_ID, "filter[platform]": "IOS", "filter[state]": "WAITING_FOR_REVIEW,IN_REVIEW"})["data"]
+    for sub in subs:
+        items = api("GET", f"/v1/reviewSubmissions/{sub['id']}/items", params={"include": "appStoreVersion"})["data"]
+        if any((i["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") == version["id"] for i in items):
+            api("PATCH", f"/v1/reviewSubmissions/{sub['id']}", json={"data": {
+                "type": "reviewSubmissions", "id": sub["id"], "attributes": {"canceled": True}}})
+            print(f"withdrew {version['attributes']['versionString']} from review (submission {sub['id']})")
+    for attempt in range(30):
+        v = api("GET", f"/v1/appStoreVersions/{version['id']}")["data"]
+        if state(v) in EDITABLE:
+            return v
+        print(f"waiting for the withdrawal: {state(v)}")
+        time.sleep(10)
+    print("The version did not come back from review in time.")
+    sys.exit(1)
+
+
 def main():
+    build = wait_for_build()
+    ba = build["attributes"]
+    print(f"build {BUILD}: {ba.get('processingState')}, expired {ba.get('expired')}, "
+          f"encryption {ba.get('usesNonExemptEncryption')}")
+
     # 1. Where every version stands.
     versions = api("GET", f"/v1/apps/{APP_ID}/appStoreVersions",
                    params={"filter[platform]": "IOS", "limit": 50, "include": "build"})
@@ -72,11 +115,24 @@ def main():
         bid = (v["relationships"].get("build", {}).get("data") or {}).get("id")
         print(f"version {a['versionString']}: {state(v)} (appStoreState {a.get('appStoreState')}), "
               f"release {a.get('releaseType')}, build {builds.get(bid)}")
+    for v in versions["data"]:
+        a = v["attributes"]
         if a["versionString"] == VERSION:
             current = v
+        elif state(v) in CANCELLABLE and REPLACE:
+            v = cancel_review(v)
+            api("PATCH", f"/v1/appStoreVersions/{v['id']}", json={"data": {
+                "type": "appStoreVersions", "id": v["id"], "attributes": {"versionString": VERSION}}})
+            print(f"renamed {a['versionString']} to {VERSION}")
+            current = api("GET", f"/v1/appStoreVersions/{v['id']}")["data"]
         elif state(v) in BUSY:
             print(f"\nStopped: version {a['versionString']} is {state(v)}. Release or withdraw it first.")
             sys.exit(2)
+        elif state(v) in EDITABLE and current is None:
+            api("PATCH", f"/v1/appStoreVersions/{v['id']}", json={"data": {
+                "type": "appStoreVersions", "id": v["id"], "attributes": {"versionString": VERSION}}})
+            print(f"renamed the unsubmitted {a['versionString']} to {VERSION}")
+            current = api("GET", f"/v1/appStoreVersions/{v['id']}")["data"]
         elif previous is None and state(v) in {"READY_FOR_SALE", "READY_FOR_DISTRIBUTION"}:
             previous = v
 
@@ -97,18 +153,6 @@ def main():
     vid = current["id"]
 
     # 3. The build.
-    found = api("GET", "/v1/builds", params={"filter[app]": APP_ID, "filter[version]": BUILD,
-                                              "filter[preReleaseVersion.version]": VERSION, "limit": 5})["data"]
-    if not found:
-        print(f"Build {BUILD} of {VERSION} not found on App Store Connect.")
-        sys.exit(1)
-    build = found[0]
-    ba = build["attributes"]
-    print(f"build {BUILD}: {ba.get('processingState')}, expired {ba.get('expired')}, "
-          f"encryption {ba.get('usesNonExemptEncryption')}")
-    if ba.get("processingState") != "VALID":
-        print("Build is not processed yet.")
-        sys.exit(1)
     if ba.get("usesNonExemptEncryption") is None:
         api("PATCH", f"/v1/builds/{build['id']}", json={"data": {
             "type": "builds", "id": build["id"], "attributes": {"usesNonExemptEncryption": False}}})
@@ -151,9 +195,18 @@ def main():
         sid = open_subs[0]["id"]
         print(f"reusing draft submission {sid}")
     else:
-        sid = api("POST", "/v1/reviewSubmissions", json={"data": {
-            "type": "reviewSubmissions", "attributes": {"platform": "IOS"},
-            "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}}}})["data"]["id"]
+        body = {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
+                         "relationships": {"app": {"data": {"type": "apps", "id": APP_ID}}}}}
+        for attempt in range(12):
+            r = requests.post(BASE + "/v1/reviewSubmissions", headers=H, json=body, timeout=60)
+            if r.status_code < 400:
+                break
+            # A withdrawn submission can take a minute to finish cancelling.
+            print(f"creating the submission: HTTP {r.status_code}, retrying\n{r.text[:500]}")
+            time.sleep(15)
+        else:
+            sys.exit(1)
+        sid = r.json()["data"]["id"]
         print(f"created submission {sid}")
     items = api("GET", f"/v1/reviewSubmissions/{sid}/items", params={"include": "appStoreVersion"})["data"]
     has_version = any((i["relationships"].get("appStoreVersion", {}).get("data") or {}).get("id") == vid for i in items)
