@@ -351,7 +351,7 @@ struct DuelView: View {
             failed = round == nil
         }
         #if DEBUG
-        if UserDefaults.standard.bool(forKey: "duelReveal"), let round { choose(round.left, round: round) }
+        if UserDefaults.standard.bool(forKey: "duelReveal"), let round { choose(round.drier, round: round) }
         #endif
     }
 }
