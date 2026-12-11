@@ -44,7 +44,9 @@ struct RootView: View {
                 // CI: opens one occupation straight away (and builds it on the live backend if needed).
                 let soc = UserDefaults.standard.string(forKey: "atlasSoc") ?? "29-1215.00"
                 NavigationStack {
-                    AtlasDetailView(occupation: Backend.Occupation(socCode: soc, title: "Family Medicine Physicians"))
+                    AtlasDetailView(occupation: Backend.Occupation(
+                        socCode: soc,
+                        title: UserDefaults.standard.string(forKey: "atlasTitle") ?? "Family Medicine Physicians"))
                 }
             case .logbook:
                 let _ = Self.seedLogbook()

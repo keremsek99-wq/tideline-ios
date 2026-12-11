@@ -82,6 +82,11 @@ jobs:
           shot 06-forecast-pro 7 -seedState sample -screen main -tab forecast -proOverride YES
           shot 07-scan 6 -seedState empty -screen scan
           shot 08-checkin 6 -seedState sample -seedCheckIns YES -screen checkin
+          shot 09-duel 15 -seedState sample -screen duel -duelReveal YES
+          shot 10-duel-done 15 -seedState sample -screen duel -duelDone YES
+          shot 11-logbook 5 -seedState sample -seedCheckIns YES -screen logbook
+          shot 12-atlas-card 4 -seedState sample -screen atlascard
+          shot 13-atlas-software 25 -seedState sample -screen atlasdetail -atlasSoc 15-1252.00 -atlasTitle "Software Developers"
           sips -g pixelWidth -g pixelHeight shots/01-island.png
 
       - name: Publish to the store-screenshots branch
