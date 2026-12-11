@@ -98,7 +98,17 @@ def cancel_review(version):
     sys.exit(1)
 
 
+def status():
+    versions = api("GET", f"/v1/apps/{APP_ID}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 10})
+    for v in versions["data"]:
+        a = v["attributes"]
+        print(f"version {a['versionString']}: {state(v)}, release {a.get('releaseType')}, created {a.get('createdDate')}")
+
+
 def main():
+    if os.environ.get("STATUS") == "1":
+        status()
+        return
     build = wait_for_build()
     ba = build["attributes"]
     print(f"build {BUILD}: {ba.get('processingState')}, expired {ba.get('expired')}, "

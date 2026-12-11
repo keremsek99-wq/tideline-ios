@@ -134,7 +134,7 @@ def extras(i: int) -> str:
                     + task_row("Exec alignment", "Dry until ~Mar 2029", SIGNAL),
                     rot=-3, z=8, pad="34px 44px")
     if i == 2:
-        return (card(x0 + 820, 1500, 560,
+        return (card(x0 + 700, 1500, 560,
                      f'<div class="kick">Most underwater</div><div class="job">Software Developers</div>'
                      f'<div class="share" style="color:{TIDE}">91%</div>', rot=5, z=8)
                 + card(x0 + 60, 2180, 560,

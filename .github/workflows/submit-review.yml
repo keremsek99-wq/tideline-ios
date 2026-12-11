@@ -35,6 +35,8 @@ jobs:
           BUILD: ${{ github.event.inputs.build || '10' }}
           # A push replaces an in-review version only when the commit message says [replace].
           REPLACE: ${{ contains(github.event.head_commit.message, '[replace]') && '1' || (github.event.inputs.replace || '0') }}
+          # [status] in the commit message only prints where each version stands.
+          STATUS: ${{ contains(github.event.head_commit.message, '[status]') && '1' || '0' }}
         run: |
           set -euo pipefail
           python3 -m pip install --quiet pyjwt cryptography requests
