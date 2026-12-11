@@ -8,7 +8,7 @@ with the new build, so one review covers both. A version Apple has already appro
 
 Env: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_PATH, APP_ID, VERSION, BUILD, REPLACE
 """
-import os, re, sys, time
+import hashlib, os, pathlib, re, sys, time
 import jwt, requests
 
 BASE = "https://api.appstoreconnect.apple.com"
@@ -98,6 +98,60 @@ def cancel_review(version):
     sys.exit(1)
 
 
+# Which frame size goes into which screenshot set (display type -> file suffix in SCREENSHOTS dir).
+SET_SIZES = {"APP_IPHONE_67": "6.9", "APP_IPHONE_61": "6.3"}
+
+
+def upload_screenshot(set_id: str, path: pathlib.Path) -> str:
+    data = path.read_bytes()
+    shot = api("POST", "/v1/appScreenshots", json={"data": {
+        "type": "appScreenshots", "attributes": {"fileName": path.name, "fileSize": len(data)},
+        "relationships": {"appScreenshotSet": {"data": {"type": "appScreenshotSets", "id": set_id}}}}})["data"]
+    for op in shot["attributes"]["uploadOperations"]:
+        chunk = data[op["offset"]:op["offset"] + op["length"]]
+        headers = {h["name"]: h["value"] for h in op.get("requestHeaders") or []}
+        r = requests.request(op["method"], op["url"], headers=headers, data=chunk, timeout=120)
+        if r.status_code >= 400:
+            print(f"upload of {path.name} failed: HTTP {r.status_code} {r.text[:500]}")
+            sys.exit(1)
+    api("PATCH", f"/v1/appScreenshots/{shot['id']}", json={"data": {
+        "type": "appScreenshots", "id": shot["id"],
+        "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+    return shot["id"]
+
+
+def replace_screenshots(loc_id: str, locale: str, folder: pathlib.Path):
+    sets = api("GET", f"/v1/appStoreVersionLocalizations/{loc_id}/appScreenshotSets")["data"]
+    by_type = {s["attributes"]["screenshotDisplayType"]: s["id"] for s in sets}
+    print(f"{locale}: screenshot sets {sorted(by_type)}")
+    if "APP_IPHONE_67" not in by_type:
+        by_type["APP_IPHONE_67"] = api("POST", "/v1/appScreenshotSets", json={"data": {
+            "type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_67"},
+            "relationships": {"appStoreVersionLocalization": {
+                "data": {"type": "appStoreVersionLocalizations", "id": loc_id}}}}})["data"]["id"]
+    for display, suffix in SET_SIZES.items():
+        set_id = by_type.get(display)
+        files = sorted(folder.glob(f"*-{suffix}.png"))
+        if not set_id or not files:
+            continue
+        old = api("GET", f"/v1/appScreenshotSets/{set_id}/appScreenshots")["data"]
+        for shot in old:
+            api("DELETE", f"/v1/appScreenshots/{shot['id']}")
+        ids = [upload_screenshot(set_id, f) for f in files]
+        for attempt in range(40):
+            states = [api("GET", f"/v1/appScreenshots/{i}")["data"]["attributes"].get("assetDeliveryState", {})
+                      .get("state") for i in ids]
+            if all(st == "COMPLETE" for st in states):
+                break
+            if any(st == "FAILED" for st in states):
+                print(f"{locale} {display}: processing failed {states}")
+                sys.exit(1)
+            time.sleep(5)
+        api("PATCH", f"/v1/appScreenshotSets/{set_id}/relationships/appScreenshots",
+            json={"data": [{"type": "appScreenshots", "id": i} for i in ids]})
+        print(f"{locale} {display}: replaced {len(old)} with {len(ids)} screenshots")
+
+
 def status():
     versions = api("GET", f"/v1/apps/{APP_ID}/appStoreVersions", params={"filter[platform]": "IOS", "limit": 10})
     for v in versions["data"]:
@@ -179,6 +233,8 @@ def main():
         api("PATCH", f"/v1/appStoreVersionLocalizations/{loc['id']}", json={"data": {
             "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": attrs}})
         print(f"localization {loc['attributes']['locale']}: release notes set")
+        if os.environ.get("SCREENSHOTS") and loc["attributes"]["locale"].startswith("en"):
+            replace_screenshots(loc["id"], loc["attributes"]["locale"], pathlib.Path(os.environ["SCREENSHOTS"]))
     if not locs:
         print("No localizations on the new version.")
         sys.exit(1)

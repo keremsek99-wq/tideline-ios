@@ -143,7 +143,7 @@ def extras(i: int) -> str:
     if i == 3:
         squares = "".join(f'<span class="sq" style="background:{c}"></span>'
                           for c in (TIDE, TIDE, SIGNAL, TIDE, TIDE))
-        return card(x0 + 640, 2140, 620,
+        return card(x0 + 640, 2330, 620,
                     f'<div class="kick">Today’s duel</div><div class="grid">{squares}</div>'
                     f'<div class="score">4<span>/5</span></div>', rot=5, z=8)
     if i == 4:

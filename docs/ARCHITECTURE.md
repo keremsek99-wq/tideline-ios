@@ -128,3 +128,12 @@ curl -X POST "$SUPABASE_URL/functions/v1/tide" -H "x-tideline-admin: $TIDE_ADMIN
 
 Push registration (APNs entitlement + `push_tokens`), Tide report screen, Moves (Climb or Sail),
 lock-screen widget, share-card variants, privacy policy hosting.
+
+## App Store screenshots
+
+`scripts/panorama_store_shots.py` builds the store set from the raw captures on the `store-screenshots` branch
+(push to `store-shots` to recapture): one panorama across seven frames, with a waterline that rises from the
+first frame to the last, real captures in large phones, and cards that repeat the sample week's real numbers.
+Output in `store/screenshots-panorama` (6.9" 1320x2868 and 6.3" 1206x2622). Keep text cards inside their own
+frame: the App Store shows frames with gaps, so a card cut at an edge reads as broken. Screenshots belong to a
+version; the submit workflow replaces the English sets when its commit message contains `[screenshots]`.
